@@ -343,7 +343,7 @@ h1 {
 .device-panel {
   position: relative;
   width: min(100%, 480px);
-  padding: 16px;
+  padding: 16px 16px 34px;
   border: 1px solid var(--glass-border);
   border-radius: 18px;
   background: rgba(247, 245, 239, 0.08);
@@ -473,18 +473,18 @@ h1 {
 }
 
 .chip-one {
-  top: 96px;
-  left: -28px;
+  top: -16px;
+  right: 24px;
 }
 
 .chip-two {
-  right: -24px;
-  top: 46%;
+  left: 24px;
+  bottom: -16px;
 }
 
 .chip-three {
-  right: 32px;
-  bottom: -18px;
+  right: 24px;
+  bottom: -16px;
   background: var(--accent);
 }
 

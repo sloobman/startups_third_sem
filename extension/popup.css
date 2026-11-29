@@ -1,0 +1,139 @@
+:root {
+  --ink: #101726;
+  --accent: #ff6b4a;
+  --paper: #f7f5ef;
+  --line: #e4e0d6;
+  --muted: #59616b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.popup-shell {
+  width: 340px;
+  max-width: 100vw;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+}
+
+.popup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.popup-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.queue-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 107, 74, 0.22);
+  color: #ffd0c4;
+}
+
+.popup-form {
+  display: grid;
+  gap: 7px;
+}
+
+.popup-form label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.popup-form input,
+.popup-form textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font: inherit;
+  font-size: 13px;
+}
+
+.popup-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.btn-save,
+.btn-flush {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-save {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-flush {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.popup-status {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d7a4c;
+}
+
+.popup-status.is-queued {
+  color: #b45309;
+}
+
+.popup-status.is-error {
+  color: #b91c1c;
+}
+
+.popup-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}

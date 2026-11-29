@@ -1,0 +1,49 @@
+digraph HoldItArchitecture {
+  rankdir=TB;
+  graph [fontname="DejaVu Sans", fontsize=11, pad="0.25", nodesep="0.4", ranksep="0.55"];
+  node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#F7F5EF", color="#101726", penwidth=1.4];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#101726"];
+
+  subgraph cluster_web {
+    label="Веб-контур HoldIt (зона ответственности Михлеева А. Д.)";
+    style="rounded,dashed";
+    color="#59616B";
+    landing [label="Веб-витрина\nindex.html + script.js + styles.css\nсценарии и переход в библиотеку"];
+    web [label="Веб-библиотека HoldIt\napp/index.html + app/app.js\nрежим чистого чтения, поиск < 200 мс, экспорт .md"];
+    cleaner [label="Модуль очистки DOM\napp/cleaner.js (DOMParser)"];
+    idb [label="Локальный кэш IndexedDB\napp/db.js (articles, sync_queue)", shape=cylinder, fillcolor="#FFF3EE"];
+
+    landing -> web [label="Открыть библиотеку"];
+    web -> cleaner [label="raw_html / текст"];
+    cleaner -> idb [label="Очищенный снимок"];
+    idb -> web [label="Офлайн-чтение\nи поиск"];
+  }
+
+  subgraph cluster_ext {
+    label="Браузерное расширение MV3 (автономный контур)";
+    style="rounded,dashed";
+    color="#59616B";
+    ext_cs [label="Контент-скрипт вкладки\nextension/content.js\nупрощённый парсер DOM"];
+    ext_popup [label="Popup клиппера (340 пикс.)\nextension/popup.js + popup.html\nочередь chrome.storage.local\n(или localStorage)"];
+    ext_bg [label="Фоновый сервис-воркер\nextension/background.js\nonInstalled / onStartup / chrome.alarms\nи FLUSH_QUEUE"];
+
+    ext_cs -> ext_popup [label="{title, url, content}"];
+    ext_popup -> ext_bg [label="Очередь при сбое\n(chrome.storage.local)", style=dashed];
+  }
+
+  subgraph cluster_server {
+    label="Серверный тестовый контур (контракт API команды)";
+    labelloc=b;
+    style="rounded,dashed";
+    color="#59616B";
+    api [label="REST API / OpenAPI\napi/server.py\n/api/health, /api/articles, /highlights"];
+    db [label="Реляционная БД SQLite\napi/schema.sql\nтаблицы articles и highlights", shape=cylinder, fillcolor="#EBF2FA"];
+
+    api -> db [label="Транзакции\nBEGIN IMMEDIATE"];
+  }
+
+  web -> api [label="POST/PATCH/DELETE\n(онлайн)"];
+  idb -> api [label="flushSyncQueue()\nидемпотентно по client_id"];
+  ext_popup -> api [label="POST /api/articles\n(поле content)"];
+  ext_bg -> api [label="Повтор очереди\n(127.0.0.1:8000)", style=dashed];
+}

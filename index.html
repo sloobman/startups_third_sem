@@ -26,8 +26,9 @@
         <a href="#product">Продукт</a>
         <a href="#use-cases">Сценарии</a>
         <a href="#access">Ранний доступ</a>
+        <a href="app/index.html">Библиотека</a>
       </nav>
-      <a class="header-cta" href="#access">Попробовать</a>
+      <a class="header-cta" href="app/index.html">Открыть приложение</a>
     </header>
 
     <main id="top">
@@ -41,7 +42,7 @@
           <h1 id="hero-title">HoldIt держит важное под рукой.</h1>
           <p class="hero-lead">Сохраняйте статьи, посты и PDF в чистую библиотеку. Читайте оффлайн, выделяйте главное, ищите по архиву и возвращайтесь к идеям без рекламного шума.</p>
           <div class="hero-actions">
-            <a class="primary-button" href="#access">Получить ранний доступ</a>
+            <a class="primary-button" href="app/index.html">Открыть веб-библиотеку</a>
             <a class="secondary-button" href="#product">Смотреть продукт</a>
           </div>
           <dl class="trust-strip" aria-label="Ключевые преимущества">
@@ -165,12 +166,12 @@
           <p class="section-kicker">Для кого</p>
           <h2 id="use-cases-title">HoldIt создан для тех, кто работает с информацией каждый день.</h2>
         </div>
-        <div class="case-board">
-          <button class="case-tab is-active" type="button" data-case="founders">Основатели</button>
-          <button class="case-tab" type="button" data-case="students">Студенты</button>
-          <button class="case-tab" type="button" data-case="creators">Авторы</button>
+        <div class="case-board" role="tablist" aria-label="Сценарии использования HoldIt">
+          <button class="case-tab is-active" type="button" role="tab" id="tab-founders" aria-selected="true" aria-controls="case-panel" data-case="founders">Основатели</button>
+          <button class="case-tab" type="button" role="tab" id="tab-students" aria-selected="false" aria-controls="case-panel" data-case="students">Студенты</button>
+          <button class="case-tab" type="button" role="tab" id="tab-creators" aria-selected="false" aria-controls="case-panel" data-case="creators">Авторы</button>
         </div>
-        <div class="case-panel" data-case-panel>
+        <div class="case-panel" id="case-panel" role="tabpanel" aria-labelledby="tab-founders" tabindex="0" data-case-panel>
           <p class="case-label">Основатели и продуктовые команды</p>
           <h3>Собирайте ресерч рынка, заметки о конкурентах и статьи по росту в одном архиве.</h3>
           <ul>

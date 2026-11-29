@@ -1,0 +1,195 @@
+[
+  {
+    "test_id": "API-01",
+    "method": "GET",
+    "path": "/api/health",
+    "request": null,
+    "status_code": 200,
+    "response": {
+      "status": "ok",
+      "db": "sqlite",
+      "articles_count": 0
+    }
+  },
+  {
+    "test_id": "API-02",
+    "method": "POST",
+    "path": "/api/articles",
+    "request": {
+      "client_id": "test-cli-001",
+      "url": "https://example.org/offline-first",
+      "content_type": "article",
+      "tags": [
+        "offline",
+        "indexeddb"
+      ],
+      "raw_html": "<html><head><title>Offline First Architecture</title></head><body><nav>Menu</nav><div class='ad-banner'>Buy now</div><form><input type='text' value='noise'><button>Subscribe</button></form><div class='subscribe-box'>Join newsletter</div><article><div class='header card reading'><p>IndexedDB stores cleaned articles locally.</p></div><script>alert('xss')</script></article></body></html>"
+    },
+    "status_code": 201,
+    "response": {
+      "id": 1,
+      "client_id": "test-cli-001",
+      "url": "https://example.org/offline-first",
+      "title": "Offline First Architecture",
+      "content_type": "article",
+      "summary": "IndexedDB stores cleaned articles locally.",
+      "tags": [
+        "indexeddb",
+        "offline"
+      ],
+      "word_count": 5,
+      "reading_minutes": 1,
+      "is_archived": false,
+      "created_at": "2026-11-29T12:23:20+00:00",
+      "updated_at": "2026-11-29T12:23:20+00:00",
+      "highlights_count": 0,
+      "highlights": [],
+      "cleaned_text": "IndexedDB stores cleaned articles locally."
+    }
+  },
+  {
+    "test_id": "API-03",
+    "method": "POST",
+    "path": "/api/articles/1/highlights",
+    "request": {
+      "quote": "IndexedDB stores cleaned articles locally.",
+      "note": "Ключевой тезис",
+      "color": "coral"
+    },
+    "status_code": 201,
+    "response": {
+      "id": 1,
+      "article_id": 1,
+      "quote": "IndexedDB stores cleaned articles locally.",
+      "note": "Ключевой тезис",
+      "color": "coral",
+      "created_at": "2026-11-29T12:23:20+00:00"
+    }
+  },
+  {
+    "test_id": "API-04",
+    "method": "GET",
+    "path": "/api/articles?q=Ключевой",
+    "request": null,
+    "status_code": 200,
+    "response": {
+      "items": [
+        {
+          "id": 1,
+          "client_id": "test-cli-001",
+          "url": "https://example.org/offline-first",
+          "title": "Offline First Architecture",
+          "content_type": "article",
+          "summary": "IndexedDB stores cleaned articles locally.",
+          "tags": [
+            "indexeddb",
+            "offline"
+          ],
+          "word_count": 5,
+          "reading_minutes": 1,
+          "is_archived": false,
+          "created_at": "2026-11-29T12:23:20+00:00",
+          "updated_at": "2026-11-29T12:23:20+00:00",
+          "highlights_count": 1,
+          "highlights": [
+            {
+              "id": 1,
+              "article_id": 1,
+              "quote": "IndexedDB stores cleaned articles locally.",
+              "note": "Ключевой тезис",
+              "color": "coral",
+              "created_at": "2026-11-29T12:23:20+00:00"
+            }
+          ],
+          "cleaned_text": "IndexedDB stores cleaned articles locally."
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "test_id": "API-07",
+    "method": "PATCH",
+    "path": "/api/articles/1",
+    "request": {
+      "is_archived": true
+    },
+    "status_code": 200,
+    "response": {
+      "id": 1,
+      "client_id": "test-cli-001",
+      "url": "https://example.org/offline-first",
+      "title": "Offline First Architecture",
+      "content_type": "article",
+      "summary": "IndexedDB stores cleaned articles locally.",
+      "tags": [
+        "indexeddb",
+        "offline"
+      ],
+      "word_count": 5,
+      "reading_minutes": 1,
+      "is_archived": true,
+      "created_at": "2026-11-29T12:23:20+00:00",
+      "updated_at": "2026-11-29T12:23:20+00:00",
+      "highlights_count": 1,
+      "highlights": [
+        {
+          "id": 1,
+          "article_id": 1,
+          "quote": "IndexedDB stores cleaned articles locally.",
+          "note": "Ключевой тезис",
+          "color": "coral",
+          "created_at": "2026-11-29T12:23:20+00:00"
+        }
+      ],
+      "cleaned_text": "IndexedDB stores cleaned articles locally."
+    }
+  },
+  {
+    "test_id": "API-08",
+    "method": "DELETE",
+    "path": "/api/articles/1",
+    "request": null,
+    "status_code": 200,
+    "response": {
+      "deleted": true,
+      "id": 1
+    }
+  },
+  {
+    "test_id": "API-05",
+    "method": "POST",
+    "path": "/api/articles",
+    "request": {
+      "url": "javascript:alert(1)",
+      "title": "Bad",
+      "content": "text"
+    },
+    "status_code": 422,
+    "response": {
+      "detail": "Поле url должно быть корректным адресом http:// или https://."
+    }
+  },
+  {
+    "test_id": "API-06",
+    "method": "GET",
+    "path": "/api/articles/999999",
+    "request": null,
+    "status_code": 404,
+    "response": {
+      "detail": "Материал не найден."
+    }
+  },
+  {
+    "test_id": "API-09",
+    "method": "PATCH",
+    "path": "/api/articles/999999",
+    "request": {
+      "raw_body": "{bad json"
+    },
+    "status_code": 400,
+    "response": {
+      "detail": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+    }
+  }
+]
