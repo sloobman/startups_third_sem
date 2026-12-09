@@ -3,258 +3,1606 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="HoldIt сохраняет статьи, посты и документы в чистую персональную библиотеку: оффлайн-доступ, поиск, выделения и умные подборки без рекламного шума.">
     <meta name="theme-color" content="#101726">
-    <meta property="og:title" content="HoldIt - сохраняйте сейчас, читайте потом">
-    <meta property="og:description" content="Персональная библиотека для статей, постов и документов без рекламы, хаоса вкладок и зависимости от интернета.">
-    <meta property="og:type" content="website">
-    <title>HoldIt - сохраняйте сейчас, читайте потом</title>
-    <link rel="icon" href="1 pr/HoldIt mark.svg" type="image/svg+xml">
+    <meta name="description" content="60-секундный вертикальный промо-ролик HoldIt.">
+    <title>HoldIt — промо-ролик</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
-    <script src="script.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --ink: #101726;
+        --signal: #ff6b4a;
+        --paper: #f7f5ef;
+        --mist: #eceae4;
+        --line: rgba(247, 245, 239, 0.16);
+        --signal-glow: rgba(255, 107, 74, 0.56);
+      }
+
+      * { box-sizing: border-box; }
+
+      .symbol-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 48%, #1b2841 0%, #101726 48%, #080c15 100%);
+        color: var(--paper);
+        font-family: Inter, Arial, sans-serif;
+      }
+
+      #stage-window {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        flex: 0 0 auto;
+        overflow: hidden;
+        background: var(--ink);
+        box-shadow: 0 24px 90px rgba(0, 0, 0, 0.58);
+      }
+
+      #stage {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        isolation: isolate;
+        transform-origin: top left;
+        perspective: 1800px;
+        background:
+          radial-gradient(circle at 50% 35%, rgba(48, 69, 105, 0.45) 0%, rgba(16, 23, 38, 0) 32%),
+          linear-gradient(155deg, #111a2b 0%, #101726 50%, #0c111e 100%);
+      }
+
+      .backdrop,
+      .backdrop::before,
+      .backdrop::after,
+      .grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .backdrop {
+        z-index: -3;
+        overflow: hidden;
+      }
+
+      .backdrop::before {
+        content: "";
+        inset: -18%;
+        background:
+          radial-gradient(circle at 14% 24%, rgba(255, 107, 74, 0.16), transparent 22%),
+          radial-gradient(circle at 84% 74%, rgba(96, 123, 173, 0.18), transparent 26%),
+          radial-gradient(circle at 50% 48%, rgba(255, 107, 74, 0.06), transparent 37%);
+        filter: blur(24px);
+      }
+
+      .backdrop::after {
+        content: "";
+        background-image:
+          linear-gradient(rgba(247, 245, 239, 0.028) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(247, 245, 239, 0.028) 1px, transparent 1px);
+        background-size: 72px 72px;
+        mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 76%);
+      }
+
+      .grain {
+        z-index: 20;
+        opacity: 0.18;
+        mix-blend-mode: soft-light;
+        background-image:
+          radial-gradient(rgba(247, 245, 239, 0.38) 0.55px, transparent 0.65px),
+          radial-gradient(rgba(16, 23, 38, 0.65) 0.55px, transparent 0.65px);
+        background-position: 0 0, 9px 11px;
+        background-size: 18px 18px, 23px 23px;
+      }
+
+      .orb {
+        position: absolute;
+        z-index: -2;
+        border-radius: 50%;
+        filter: blur(2px);
+        pointer-events: none;
+      }
+
+      .orb-one {
+        top: 245px;
+        left: -230px;
+        width: 520px;
+        height: 520px;
+        background: radial-gradient(circle, rgba(255, 107, 74, 0.18), rgba(255, 107, 74, 0));
+      }
+
+      .orb-two {
+        right: -250px;
+        bottom: 330px;
+        width: 620px;
+        height: 620px;
+        background: radial-gradient(circle, rgba(105, 132, 184, 0.18), rgba(105, 132, 184, 0));
+      }
+
+      .logo-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 25px;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-weight: 700;
+        letter-spacing: -0.055em;
+        transform-style: preserve-3d;
+      }
+
+      .logo-mark {
+        position: relative;
+        display: inline-grid;
+        width: 116px;
+        height: 116px;
+        place-items: center;
+        filter: drop-shadow(0 0 16px var(--signal-glow)) drop-shadow(0 18px 17px rgba(0, 0, 0, 0.24));
+      }
+
+      .logo-symbol {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hero-logo {
+        position: absolute;
+        top: 748px;
+        left: 50%;
+        z-index: 7;
+        transform-origin: 50% 50%;
+      }
+
+      .hero-logo .logo-name {
+        font-size: 95px;
+        text-shadow: 0 8px 30px rgba(0, 0, 0, 0.26);
+      }
+
+      .hero-halo {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 450px;
+        height: 450px;
+        border: 1px solid rgba(255, 107, 74, 0.22);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 107, 74, 0.18), rgba(255, 107, 74, 0) 69%);
+        filter: blur(2px);
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+      }
+
+      .chaos-layer,
+      .particle-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .chaos-layer { z-index: 5; }
+
+      .chaos-card {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 224px;
+        min-height: 132px;
+        padding: 18px 18px 16px;
+        overflow: hidden;
+        border: 1px solid rgba(16, 23, 38, 0.12);
+        border-radius: 20px;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 22px 40px rgba(0, 0, 0, 0.25);
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+
+      .chaos-card::before {
+        display: block;
+        width: 42px;
+        height: 7px;
+        margin-bottom: 13px;
+        border-radius: 99px;
+        background: var(--signal);
+        content: "";
+      }
+
+      .chaos-card strong {
+        display: block;
+        overflow: hidden;
+        color: #202a3d;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.18;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .chaos-card span {
+        display: block;
+        margin-top: 10px;
+        color: #677087;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .problem-copy {
+        position: absolute;
+        top: 1308px;
+        right: 95px;
+        left: 95px;
+        z-index: 14;
+        margin: 0;
+        padding: 26px 30px;
+        border: 1px solid rgba(247, 245, 239, 0.14);
+        border-radius: 28px;
+        background: rgba(16, 23, 38, 0.94);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32), 0 0 28px rgba(255, 107, 74, 0.12);
+        color: var(--mist);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 53px;
+        font-weight: 700;
+        letter-spacing: -0.055em;
+        line-height: 1.18;
+        text-align: center;
+        text-wrap: balance;
+      }
+
+      .typing-line { display: inline; }
+      .letter { display: inline-block; min-width: 0.07em; }
+      .letter.space { width: 0.29em; }
+
+      .typing-caret {
+        display: inline-block;
+        width: 4px;
+        height: 0.95em;
+        margin-bottom: -0.12em;
+        margin-left: 9px;
+        border-radius: 5px;
+        background: var(--signal);
+        box-shadow: 0 0 14px var(--signal);
+      }
+
+      .noise-question {
+        position: absolute;
+        top: 850px;
+        right: 100px;
+        left: 100px;
+        z-index: 8;
+        margin: 0;
+        color: var(--mist);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 60px;
+        font-weight: 700;
+        letter-spacing: -0.06em;
+        text-align: center;
+      }
+
+      .solution-title {
+        position: absolute;
+        top: 716px;
+        right: 74px;
+        left: 74px;
+        z-index: 8;
+        margin: 0;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 92px;
+        font-weight: 700;
+        letter-spacing: -0.075em;
+        line-height: 0.98;
+        text-align: center;
+        text-wrap: balance;
+        perspective: 800px;
+      }
+
+      .solution-title span,
+      .closing-title span {
+        display: block;
+        transform-origin: 50% 100%;
+      }
+
+      .solution-title em { color: var(--signal); font-style: normal; }
+
+      .device-scene {
+        position: absolute;
+        top: 350px;
+        left: 50%;
+        z-index: 9;
+        width: 600px;
+        height: 1100px;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+      }
+
+      .device-shadow {
+        position: absolute;
+        right: 58px;
+        bottom: 42px;
+        left: 58px;
+        height: 104px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.52);
+        filter: blur(28px);
+        transform: translateZ(-90px);
+      }
+
+      .phone {
+        position: absolute;
+        top: 0;
+        left: 20px;
+        width: 560px;
+        height: 1070px;
+        overflow: hidden;
+        border: 13px solid #293246;
+        border-radius: 82px;
+        background: #0c111d;
+        box-shadow:
+          0 0 0 2px rgba(255, 255, 255, 0.1) inset,
+          0 50px 70px rgba(0, 0, 0, 0.43),
+          -20px 0 45px rgba(255, 107, 74, 0.08);
+        transform-style: preserve-3d;
+      }
+
+      .phone::before {
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        z-index: 5;
+        width: 172px;
+        height: 32px;
+        border-radius: 0 0 23px 23px;
+        background: #0c111d;
+        content: "";
+        transform: translateX(-50%);
+      }
+
+      .phone::after {
+        position: absolute;
+        top: 18px;
+        left: 50%;
+        z-index: 6;
+        width: 54px;
+        height: 7px;
+        border-radius: 99px;
+        background: #3f4b62;
+        content: "";
+        transform: translateX(-50%);
+      }
+
+      .phone-screen {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: 66px;
+        background:
+          radial-gradient(circle at 80% 5%, rgba(255, 107, 74, 0.14), transparent 26%),
+          #f5f2ea;
+        color: var(--ink);
+      }
+
+      .screen {
+        position: absolute;
+        inset: 0;
+        padding: 56px 31px 34px;
+      }
+
+      .library-screen {
+        visibility: hidden;
+        opacity: 0;
+      }
+
+      .phone-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #33405a;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .offline-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 10px;
+        border-radius: 99px;
+        background: rgba(255, 107, 74, 0.12);
+        color: #d94e32;
+        font-size: 13px;
+        letter-spacing: -0.02em;
+      }
+
+      .offline-pill i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 9px var(--signal);
+      }
+
+      .app-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 60px;
+      }
+
+      .app-heading p {
+        margin: 0 0 4px;
+        color: #70788a;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .app-heading h2 {
+        margin: 0;
+        color: #172139;
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 43px;
+        font-weight: 700;
+        letter-spacing: -0.07em;
+      }
+
+      .mini-logo {
+        display: grid;
+        width: 50px;
+        height: 50px;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+
+      .search-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 57px;
+        margin: 36px 0 23px;
+        padding: 0 18px;
+        border: 1px solid rgba(16, 23, 38, 0.08);
+        border-radius: 17px;
+        background: #ebe8df;
+        color: #848b9a;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .search-icon {
+        width: 16px;
+        height: 16px;
+        border: 2px solid #747d90;
+        border-radius: 50%;
+        transform: rotate(-45deg);
+      }
+
+      .search-icon::after {
+        display: block;
+        width: 6px;
+        height: 2px;
+        margin: 13px 0 0 12px;
+        border-radius: 9px;
+        background: #747d90;
+        content: "";
+      }
+
+      .screen-section-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 2px 13px;
+        color: #6d7587;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .screen-section-label b { color: #d94e32; font-size: 12px; }
+
+      .saved-item {
+        position: relative;
+        min-height: 144px;
+        margin-top: 15px;
+        padding: 19px 20px 17px;
+        overflow: hidden;
+        border: 1px solid rgba(16, 23, 38, 0.09);
+        border-radius: 21px;
+        background: #fffdf8;
+        box-shadow: 0 8px 21px rgba(20, 28, 45, 0.06);
+      }
+
+      .saved-item::before {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 5px;
+        border-radius: 6px;
+        background: var(--signal);
+        content: "";
+      }
+
+      .saved-item small {
+        display: block;
+        margin-bottom: 9px;
+        color: #a15544;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .saved-item strong {
+        display: block;
+        color: #172139;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1.12;
+      }
+
+      .saved-item p {
+        margin: 11px 0 0;
+        color: #767e90;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .archive-item {
+        visibility: hidden;
+        opacity: 0;
+        transform-origin: 50% 50%;
+      }
+
+      .library-summary {
+        display: flex;
+        gap: 11px;
+        margin: 30px 0 24px;
+      }
+
+      .library-stat {
+        flex: 1;
+        padding: 16px;
+        border-radius: 20px;
+        background: #e9e6dd;
+      }
+
+      .library-stat small {
+        display: block;
+        color: #737a89;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .library-stat strong {
+        display: block;
+        margin-top: 6px;
+        color: #172139;
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 26px;
+        letter-spacing: -0.07em;
+      }
+
+      .library-stat.signal { background: var(--signal); }
+      .library-stat.signal small,
+      .library-stat.signal strong { color: var(--ink); }
+
+      .library-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 96px;
+        padding: 0 16px;
+        border-bottom: 1px solid rgba(16, 23, 38, 0.08);
+      }
+
+      .library-row div { min-width: 0; }
+
+      .library-row b {
+        display: block;
+        overflow: hidden;
+        color: #172139;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .library-row span {
+        display: block;
+        margin-top: 7px;
+        color: #7b8392;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .row-mark {
+        display: grid;
+        width: 37px;
+        height: 37px;
+        flex: 0 0 auto;
+        margin-left: 14px;
+        place-items: center;
+        border-radius: 12px;
+        background: rgba(255, 107, 74, 0.14);
+        color: #dc5033;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 24px;
+      }
+
+      .library-tag {
+        visibility: hidden;
+        padding: 10px 13px;
+        border: 1px solid rgba(255, 107, 74, 0.23);
+        border-radius: 99px;
+        background: rgba(255, 107, 74, 0.1);
+        color: #c9462c;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .article-fly {
+        position: absolute;
+        top: 710px;
+        left: 347px;
+        z-index: 13;
+        width: 386px;
+        min-height: 244px;
+        padding: 25px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 28px;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 38%), #f7f5ef;
+        color: var(--ink);
+        box-shadow: 0 28px 46px rgba(0, 0, 0, 0.3);
+        transform-origin: 50% 50%;
+        will-change: transform, opacity;
+      }
+
+      .article-fly .article-type {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #a14735;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .article-fly .article-type::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 8px var(--signal);
+        content: "";
+      }
+
+      .article-fly h3 {
+        margin: 23px 0 12px;
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.06em;
+        line-height: 1.02;
+      }
+
+      .article-fly p {
+        margin: 0;
+        color: #697286;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .article-progress {
+        height: 7px;
+        margin-top: 26px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #dfddd6;
+      }
+
+      .article-progress span {
+        display: block;
+        width: 68%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--signal);
+      }
+
+      .cursor-dot {
+        position: absolute;
+        top: 1022px;
+        left: 747px;
+        z-index: 15;
+        display: grid;
+        width: 76px;
+        height: 76px;
+        place-items: center;
+        border: 4px solid var(--paper);
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.26), 0 0 0 8px rgba(255, 107, 74, 0.18);
+        color: var(--ink);
+        font-size: 28px;
+        font-weight: 900;
+        transform-origin: 50% 50%;
+      }
+
+      .cursor-dot::before {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--ink);
+        content: "";
+      }
+
+      .click-halo {
+        position: absolute;
+        top: 1025px;
+        left: 750px;
+        z-index: 14;
+        width: 72px;
+        height: 72px;
+        border: 3px solid var(--signal);
+        border-radius: 50%;
+        box-shadow: 0 0 30px var(--signal);
+        transform-origin: 50% 50%;
+      }
+
+      .saved-check {
+        position: absolute;
+        top: 868px;
+        left: 410px;
+        z-index: 16;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 17px 22px 17px 15px;
+        border: 1px solid rgba(247, 245, 239, 0.72);
+        border-radius: 20px;
+        background: rgba(16, 23, 38, 0.9);
+        box-shadow: 0 20px 38px rgba(0, 0, 0, 0.32);
+        color: var(--paper);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+
+      .check-icon {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--signal);
+      }
+
+      .check-icon svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: var(--ink);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 3.5;
+      }
+
+      .demo-caption {
+        position: absolute;
+        top: 1514px;
+        right: 74px;
+        left: 74px;
+        z-index: 16;
+        margin: 0;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 57px;
+        font-weight: 700;
+        letter-spacing: -0.065em;
+        line-height: 1.04;
+        text-align: center;
+      }
+
+      .value-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 11;
+      }
+
+      .value-item {
+        position: absolute;
+        right: 108px;
+        left: 108px;
+        display: flex;
+        align-items: center;
+        gap: 29px;
+        min-height: 174px;
+        padding: 26px 31px;
+        border: 1px solid rgba(247, 245, 239, 0.14);
+        border-radius: 31px;
+        background: rgba(247, 245, 239, 0.055);
+        box-shadow: 0 24px 55px rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(9px);
+        transform-origin: 50% 50%;
+      }
+
+      .value-one { top: 465px; }
+      .value-two { top: 722px; }
+      .value-three { top: 979px; }
+
+      .value-icon {
+        display: grid;
+        width: 106px;
+        height: 106px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 30px;
+        background: var(--signal);
+        box-shadow: 0 0 30px rgba(255, 107, 74, 0.35);
+      }
+
+      .value-icon svg {
+        width: 54px;
+        height: 54px;
+        fill: none;
+        stroke: var(--ink);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 3.5;
+      }
+
+      .value-item p {
+        margin: 0 0 8px;
+        color: var(--signal);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .value-item h2 {
+        margin: 0;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 42px;
+        font-weight: 700;
+        letter-spacing: -0.065em;
+        line-height: 0.98;
+      }
+
+      .value-claim {
+        position: absolute;
+        top: 1438px;
+        right: 86px;
+        left: 86px;
+        z-index: 12;
+        margin: 0;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 55px;
+        font-weight: 700;
+        letter-spacing: -0.07em;
+        line-height: 1.07;
+        text-align: center;
+        text-wrap: balance;
+      }
+
+      .value-claim em { color: var(--signal); font-style: normal; }
+
+      .top-logo {
+        position: absolute;
+        top: 74px;
+        left: 78px;
+        z-index: 18;
+      }
+
+      .top-logo .logo-lockup { gap: 14px; }
+
+      .top-logo .logo-mark {
+        width: 59px;
+        height: 59px;
+        filter: drop-shadow(0 0 11px rgba(255, 107, 74, 0.46));
+      }
+
+      .top-logo .logo-name {
+        color: var(--paper);
+        font-size: 47px;
+      }
+
+      .closing-title {
+        position: absolute;
+        top: 570px;
+        right: 60px;
+        left: 60px;
+        z-index: 17;
+        margin: 0;
+        color: var(--paper);
+        font-family: Quicksand, Arial, sans-serif;
+        font-size: 87px;
+        font-weight: 700;
+        letter-spacing: -0.08em;
+        line-height: 0.96;
+        text-align: center;
+        perspective: 800px;
+      }
+
+      .closing-title span:nth-child(2) { color: var(--signal); }
+
+      .qr-card {
+        position: absolute;
+        top: 990px;
+        left: 50%;
+        z-index: 17;
+        display: grid;
+        width: 380px;
+        height: 380px;
+        padding: 18px;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.68);
+        border-radius: 27px;
+        background: var(--paper);
+        box-shadow:
+          0 0 42px rgba(255, 107, 74, 0.2),
+          0 26px 52px rgba(0, 0, 0, 0.35);
+        transform-origin: 50% 50%;
+      }
+
+      .qr-card svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .cta-support {
+        position: absolute;
+        top: 1405px;
+        right: 80px;
+        left: 80px;
+        z-index: 17;
+        color: var(--mist);
+        text-align: center;
+      }
+
+      .cta-support strong {
+        display: block;
+        color: var(--paper);
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+      }
+
+      .cta-support span {
+        display: block;
+        margin-top: 12px;
+        color: #c8c8c4;
+        font-size: 16px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .closing-rule {
+        position: absolute;
+        top: 1539px;
+        left: 50%;
+        z-index: 17;
+        width: 104px;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--signal);
+        box-shadow: 0 0 14px var(--signal);
+      }
+
+      .particle-layer {
+        z-index: 16;
+      }
+
+      .final-particle {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 14px var(--signal), 0 0 27px rgba(255, 107, 74, 0.36);
+        will-change: transform, opacity;
+      }
+
+      .final-particle.diamond {
+        border-radius: 3px;
+        transform: rotate(45deg);
+      }
+
+      .hidden-at-start {
+        visibility: hidden;
+        opacity: 0;
+      }
+    </style>
   </head>
   <body>
-    <header class="site-header" data-header>
-      <a class="logo" href="#top" aria-label="HoldIt">
-        <img class="logo-mark" src="1 pr/HoldIt mark light.svg" alt="" width="36" height="36">
-        <span>HoldIt</span>
-      </a>
-      <nav class="nav" aria-label="Главная навигация">
-        <a href="#product">Продукт</a>
-        <a href="#use-cases">Сценарии</a>
-        <a href="#access">Ранний доступ</a>
-      </nav>
-      <a class="header-cta" href="#access">Попробовать</a>
-    </header>
+    <div id="stage-window" aria-label="60-секундный промо-ролик HoldIt">
+      <main id="stage">
+        <svg class="symbol-defs" aria-hidden="true" focusable="false">
+          <symbol id="holdit-mark" viewBox="0 0 118 118">
+            <rect width="118" height="118" rx="18" fill="#FF6B4A"></rect>
+            <rect x="27" y="22" width="27" height="74" rx="9" fill="#101726"></rect>
+            <path d="M45 46.5C45 44.0147 47.0147 42 49.5 42H54V76H49.5C47.0147 76 45 73.9853 45 71.5V46.5Z" fill="#FF6B4A"></path>
+            <rect x="64" y="22" width="27" height="74" rx="9" fill="#101726"></rect>
+            <path d="M64 42H68.5C70.9853 42 73 44.0147 73 46.5V71.5C73 73.9853 70.9853 76 68.5 76H64V42Z" fill="#FF6B4A"></path>
+          </symbol>
+        </svg>
+        <div class="backdrop" aria-hidden="true"></div>
+        <div class="orb orb-one" aria-hidden="true"></div>
+        <div class="orb orb-two" aria-hidden="true"></div>
+        <div id="chaos-layer" class="chaos-layer" aria-hidden="true"></div>
 
-    <main id="top">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-glass hero-glass-one" aria-hidden="true"></div>
-        <div class="hero-glass hero-glass-two" aria-hidden="true"></div>
-
-        <div class="hero-content">
-          <p class="eyebrow">Save-to-read workspace</p>
-          <h1 id="hero-title">HoldIt держит важное под рукой.</h1>
-          <p class="hero-lead">Сохраняйте статьи, посты и PDF в чистую библиотеку. Читайте оффлайн, выделяйте главное, ищите по архиву и возвращайтесь к идеям без рекламного шума.</p>
-          <div class="hero-actions">
-            <a class="primary-button" href="#access">Получить ранний доступ</a>
-            <a class="secondary-button" href="#product">Смотреть продукт</a>
+        <div id="hero-logo" class="hero-logo hidden-at-start" aria-label="HoldIt">
+          <div id="hero-halo" class="hero-halo" aria-hidden="true"></div>
+          <div class="logo-lockup">
+            <span class="logo-mark" aria-hidden="true"><svg class="logo-symbol" viewBox="0 0 118 118"><use href="#holdit-mark"></use></svg></span>
+            <span class="logo-name">HoldIt</span>
           </div>
-          <dl class="trust-strip" aria-label="Ключевые преимущества">
-            <div>
-              <dt data-count="3">0</dt>
-              <dd>типа контента</dd>
-            </div>
-            <div>
-              <dt>offline</dt>
-              <dd>доступ без сети</dd>
-            </div>
-            <div>
-              <dt>1 поиск</dt>
-              <dd>по всей библиотеке</dd>
-            </div>
-          </dl>
         </div>
 
-        <div class="hero-product" aria-label="Интерфейс HoldIt">
-          <div class="device-panel" data-tilt>
-            <div class="panel-topline">
-              <span class="status-dot"></span>
-              <span>Sync complete</span>
-              <strong>9:41</strong>
-            </div>
-            <div class="app-card app-card-main">
-              <div class="app-head">
-                <img src="1 pr/HoldIt mark.svg" alt="" width="38" height="38">
-                <div>
-                  <strong>Today Library</strong>
-                  <span>18 материалов готовы оффлайн</span>
+        <p id="problem-copy" class="problem-copy hidden-at-start">
+          <span id="typing-line" class="typing-line">Полезное теряется быстрее, чем мы успеваем прочитать</span><span id="typing-caret" class="typing-caret" aria-hidden="true"></span>
+        </p>
+
+        <p id="noise-question" class="noise-question hidden-at-start">Информационный шум?</p>
+
+        <h1 id="solution-title" class="solution-title hidden-at-start">
+          <span>Ваш интернет-архив</span>
+          <span>без <em>шума</em></span>
+        </h1>
+
+        <section id="device-scene" class="device-scene hidden-at-start" aria-label="Интерфейс HoldIt">
+          <div class="device-shadow" aria-hidden="true"></div>
+          <div class="phone">
+            <div class="phone-screen">
+              <section id="capture-screen" class="screen capture-screen">
+                <div class="phone-status">
+                  <span>9:41</span>
+                  <span class="offline-pill"><i></i>Оффлайн-режим</span>
                 </div>
-              </div>
-              <div class="search-bar">Искать: retention, UX, pricing...</div>
-              <article class="saved-item active">
-                <span>Article</span>
-                <strong>Как не потерять сильную идею</strong>
-                <p>7 мин чтения - 5 выделений - сохранено без рекламы</p>
-              </article>
-              <article class="saved-item">
-                <span>PDF</span>
-                <strong>Customer Discovery Notes</strong>
-                <p>32 страницы - доступно в самолете</p>
-              </article>
-              <article class="saved-item">
-                <span>Post</span>
-                <strong>Фреймворк быстрого ресерча</strong>
-                <p>Синхронизировано на 3 устройствах</p>
-              </article>
-            </div>
-            <div class="insight-chip chip-one">Ad-free view</div>
-            <div class="insight-chip chip-two">5 highlights</div>
-            <div class="insight-chip chip-three">Offline ready</div>
-          </div>
-        </div>
-      </section>
+                <div class="app-heading">
+                  <div>
+                    <p>Ваша коллекция</p>
+                    <h2>Библиотека</h2>
+                  </div>
+                  <span class="mini-logo" aria-hidden="true"><svg class="logo-symbol" viewBox="0 0 118 118"><use href="#holdit-mark"></use></svg></span>
+                </div>
+                <div class="search-bar"><span class="search-icon" aria-hidden="true"></span>Поиск по библиотеке</div>
+                <div class="screen-section-label"><span>Недавно сохранённое</span><b>12</b></div>
+                <article class="saved-item">
+                  <small>Статья · сегодня</small>
+                  <strong>Заметки о глубокой работе</strong>
+                  <p>6 минут · доступно оффлайн</p>
+                </article>
+                <article id="archive-item" class="saved-item archive-item">
+                  <small>Добавлено сейчас</small>
+                  <strong>Тайм-менеджмент без перегруза</strong>
+                  <p>8 минут · сохранено в библиотеку</p>
+                </article>
+              </section>
 
-      <section class="signal-band" aria-label="Ценность HoldIt">
-        <div>
-          <p class="section-kicker">Проблема</p>
-          <h2>Вкладки исчезают. Закладки забываются. Хорошие мысли теряются.</h2>
-        </div>
-        <p>HoldIt превращает хаотичный поток ссылок в рабочую систему: материал сохраняется, очищается, индексируется и остается доступным тогда, когда он действительно нужен.</p>
-      </section>
-
-      <section class="product-section" id="product" aria-labelledby="product-title">
-        <div class="section-heading">
-          <p class="section-kicker">Продукт</p>
-          <h2 id="product-title">Не просто “почитать потом”. Личная база знаний из интернета.</h2>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-index">01</span>
-            <h3>Сохраняет содержимое</h3>
-            <p>Забирает текст, изображения и документы, чтобы материал не зависел от открытых вкладок и нестабильных сайтов.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-index">02</span>
-            <h3>Очищает чтение</h3>
-            <p>Убирает рекламу, всплывающие блоки и лишнюю навигацию, оставляя аккуратный режим чтения.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-index">03</span>
-            <h3>Дает оффлайн-доступ</h3>
-            <p>Материалы доступны в дороге, метро, самолете и на слабом интернете без повторной загрузки страницы.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-index">04</span>
-            <h3>Находит фрагменты</h3>
-            <p>Поиск работает по статьям, постам, PDF, выделениям и заметкам, а не только по названию ссылки.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="workflow" aria-labelledby="workflow-title">
-        <div class="workflow-copy">
-          <p class="section-kicker">Как это работает</p>
-          <h2 id="workflow-title">Три действия вместо сотни забытых ссылок.</h2>
-        </div>
-        <div class="workflow-steps">
-          <article>
-            <span>01</span>
-            <h3>Сохраните</h3>
-            <p>Отправьте ссылку, пост или PDF в HoldIt с телефона, браузера или общего меню.</p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>Читайте спокойно</h3>
-            <p>Откройте чистую версию материала, выделите важное и добавьте короткую заметку.</p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>Вернитесь быстро</h3>
-            <p>Найдите мысль по ключевому слову, теме, документу или сохраненному выделению.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="use-cases" id="use-cases" aria-labelledby="use-cases-title">
-        <div class="section-heading compact">
-          <p class="section-kicker">Для кого</p>
-          <h2 id="use-cases-title">HoldIt создан для тех, кто работает с информацией каждый день.</h2>
-        </div>
-        <div class="case-board">
-          <button class="case-tab is-active" type="button" data-case="founders">Основатели</button>
-          <button class="case-tab" type="button" data-case="students">Студенты</button>
-          <button class="case-tab" type="button" data-case="creators">Авторы</button>
-        </div>
-        <div class="case-panel" data-case-panel>
-          <p class="case-label">Основатели и продуктовые команды</p>
-          <h3>Собирайте ресерч рынка, заметки о конкурентах и статьи по росту в одном архиве.</h3>
-          <ul>
-            <li>Быстро возвращайтесь к фактам перед питчем.</li>
-            <li>Храните customer discovery, PDF и посты без потери контекста.</li>
-            <li>Делайте подборки под гипотезы, сегменты и фичи.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="offline-section" aria-labelledby="offline-title">
-        <div class="phone-shell" data-tilt aria-label="Превью мобильного приложения HoldIt">
-          <div class="phone-status">
-            <span>9:41</span>
-            <span>Offline</span>
-          </div>
-          <div class="phone-screen">
-            <div class="mini-top">
-              <img src="1 pr/HoldIt mark.svg" alt="" width="34" height="34">
-              <span>Library</span>
-            </div>
-            <div class="progress-card">
-              <small>Готово к чтению</small>
-              <strong>24 материала</strong>
-              <div class="progress-line"><span></span></div>
-            </div>
-            <div class="phone-row active">
-              <strong>Маркетинг без шума</strong>
-              <span>12 выделений</span>
-            </div>
-            <div class="phone-row">
-              <strong>Исследование UX</strong>
-              <span>PDF - оффлайн</span>
-            </div>
-            <div class="phone-row">
-              <strong>Пост о продуктивности</strong>
-              <span>4 мин чтения</span>
+              <section id="library-screen" class="screen library-screen">
+                <div class="phone-status">
+                  <span>9:41</span>
+                  <span class="offline-pill"><i></i>Оффлайн-режим</span>
+                </div>
+                <div class="app-heading">
+                  <div>
+                    <p>Ваша коллекция</p>
+                    <h2>Библиотека</h2>
+                  </div>
+                  <span class="mini-logo" aria-hidden="true">[]</span>
+                </div>
+                <div class="library-summary">
+                  <div class="library-stat"><small>Сохранено</small><strong>24</strong></div>
+                  <div class="library-stat signal"><small>Тегов</small><strong>06</strong></div>
+                </div>
+                <div class="screen-section-label"><span>Продолжить чтение</span><b>все</b></div>
+                <div class="library-row">
+                  <div><b>Вышла Java 27</b><span>Разработка · 7 мин</span></div>
+                  <span class="row-mark">↗</span>
+                </div>
+                <div class="library-row">
+                  <div><b>Управление IT проектом</b><span>Работа · 11 мин</span></div>
+                  <span class="row-mark">↗</span>
+                </div>
+                <div class="tag-row">
+                  <span class="library-tag">Тайм-менеджмент</span>
+                  <span class="library-tag">Разработка</span>
+                </div>
+              </section>
             </div>
           </div>
+        </section>
+
+        <article id="article-fly" class="article-fly hidden-at-start" aria-label="Карточка статьи">
+          <span class="article-type">Статья</span>
+          <h3>Тайм-менеджмент<br>без перегруза</h3>
+          <p>8 минут чтения · productivity</p>
+          <div class="article-progress"><span></span></div>
+        </article>
+
+        <div id="cursor-dot" class="cursor-dot hidden-at-start" aria-hidden="true"></div>
+        <div id="click-halo" class="click-halo hidden-at-start" aria-hidden="true"></div>
+
+        <div id="saved-check" class="saved-check hidden-at-start">
+          <span class="check-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.3L19 7.6"></path></svg>
+          </span>
+          Сохранено в архив
         </div>
-        <div class="offline-copy">
-          <p class="section-kicker">Оффлайн</p>
-          <h2 id="offline-title">Интернет можно выключить. Библиотека останется.</h2>
-          <p>HoldIt сохраняет не ссылку, а рабочую копию материала. Поэтому чтение, поиск и выделения продолжают работать там, где обычные закладки уже бесполезны.</p>
-          <div class="capability-list">
-            <span>Автосинхронизация</span>
-            <span>Статьи, посты, PDF</span>
-            <span>Подборки по темам</span>
-            <span>Выделения и заметки</span>
+
+        <p id="save-caption" class="demo-caption hidden-at-start">Сохраняйте в один клик</p>
+        <p id="organize-caption" class="demo-caption hidden-at-start">Организуйте свой контекст</p>
+
+        <section id="value-stage" class="value-stage" aria-label="Преимущества HoldIt">
+          <article id="value-one" class="value-item value-one hidden-at-start">
+            <span class="value-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><path d="M19 10h26a3 3 0 0 1 3 3v41L32 45 16 54V13a3 3 0 0 1 3-3Z"></path></svg>
+            </span>
+            <div><p>01</p><h2>Сохранить</h2></div>
+          </article>
+          <article id="value-two" class="value-item value-two hidden-at-start">
+            <span class="value-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><path d="M7 20h19l6 7h25v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V20Z"></path><path d="M7 27h50"></path></svg>
+            </span>
+            <div><p>02</p><h2>Организовать</h2></div>
+          </article>
+          <article id="value-three" class="value-item value-three hidden-at-start">
+            <span class="value-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><path d="M32 17c-7-6-16-6-23-2v34c7-4 16-4 23 2"></path><path d="M32 17c7-6 16-6 23-2v34c-7-4-16-4-23 2"></path><path d="M32 17v34"></path></svg>
+            </span>
+            <div><p>03</p><h2>Вернуться<br>к чтению</h2></div>
+          </article>
+        </section>
+
+        <p id="value-claim" class="value-claim hidden-at-start">Меньше шума.<br><em>Больше</em> осмысленного чтения.</p>
+
+        <div id="top-logo" class="top-logo hidden-at-start" aria-label="HoldIt">
+          <div class="logo-lockup">
+            <span class="logo-mark" aria-hidden="true"><svg class="logo-symbol" viewBox="0 0 118 118"><use href="#holdit-mark"></use></svg></span>
+            <span class="logo-name">HoldIt</span>
           </div>
         </div>
-      </section>
 
-      <section class="access" id="access" aria-labelledby="access-title">
-        <div class="access-copy">
-          <p class="section-kicker">Ранний доступ</p>
-          <h2 id="access-title">Заберите место в первой волне HoldIt.</h2>
-          <p>Мы готовим мобильное приложение и браузерное расширение.</p>
-        </div>
-        <div class="access-card">
-          <div class="store-preview" aria-label="Планируемые платформы">
-            <div class="store-tile">
-              <img src="google-play.svg" alt="" width="32" height="32">
-              <span><small>Скоро</small>Google Play</span>
-            </div>
-            <div class="store-tile">
-              <img src="apple-App Store.svg" alt="" width="32" height="32">
-              <span><small>Скоро</small>App Store</span>
-            </div>
-            <div class="store-tile">
-              <img src="rustore.svg" alt="" width="32" height="32">
-              <span><small>Скоро</small>RuStore</span>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+        <h1 id="closing-title" class="closing-title hidden-at-start">
+          <span>Сохраняйте</span>
+          <span>сейчас —</span>
+          <span>читайте потом</span>
+        </h1>
 
-    <footer class="site-footer">
-      <a class="logo footer-logo" href="#top" aria-label="HoldIt">
-        <img class="logo-mark" src="1 pr/HoldIt mark.svg" alt="" width="32" height="32">
-        <span>HoldIt</span>
-      </a>
-      <span>Сохраняйте сейчас, читайте потом.</span>
-    </footer>
+        <a id="qr-card" class="qr-card hidden-at-start" href="https://sloobman.github.io/startups_third_sem/" target="_blank" rel="noopener noreferrer" aria-label="Открыть сайт HoldIt по QR-коду">
+          <svg class="qr-code" viewBox="0 0 41 41" role="img" aria-labelledby="qr-title">
+            <title id="qr-title">QR-код сайта HoldIt</title>
+            <path fill="#ffffff" d="M0 0h41v41H0z"></path>
+            <path stroke="#101726" d="M4 4.5h7m5 0h4m1 0h1m1 0h1m1 0h3m2 0h7M4 5.5h1m5 0h1m1 0h1m1 0h2m2 0h2m2 0h2m1 0h3m2 0h1m5 0h1M4 6.5h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h2m2 0h2m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1M4 7.5h1m1 0h3m1 0h1m3 0h9m1 0h1m2 0h1m2 0h1m1 0h3m1 0h1M4 8.5h1m1 0h3m1 0h1m1 0h3m3 0h1m1 0h1m1 0h1m1 0h4m2 0h1m1 0h3m1 0h1M4 9.5h1m5 0h1m6 0h1m1 0h10m1 0h1m5 0h1M4 10.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M13 11.5h3m1 0h3m1 0h3m1 0h4M4 12.5h1m1 0h1m1 0h1m1 0h1m4 0h3m3 0h1m2 0h2m2 0h1m3 0h1m2 0h1M5 13.5h1m1 0h1m3 0h1m2 0h2m1 0h2m1 0h2m2 0h1m3 0h4m4 0h1M5 14.5h1m2 0h1m1 0h1m3 0h1m1 0h1m1 0h1m3 0h1m1 0h2m5 0h1m2 0h3M4 15.5h3m1 0h2m3 0h1m1 0h4m2 0h6m1 0h1m3 0h1M4 16.5h5m1 0h4m1 0h2m1 0h1m1 0h1m1 0h1m1 0h5m2 0h1m1 0h2M8 17.5h1m4 0h1m1 0h1m1 0h9m2 0h1m1 0h1m2 0h1m2 0h1M6 18.5h3m1 0h1m2 0h1m2 0h1m1 0h7m1 0h1m2 0h1m2 0h1m1 0h3M4 19.5h3m1 0h2m1 0h2m3 0h1m3 0h2m2 0h3m3 0h3m2 0h1M6 20.5h1m2 0h2m2 0h1m1 0h1m1 0h3m1 0h3m1 0h1m2 0h3m2 0h1M4 21.5h1m1 0h1m1 0h2m1 0h1m3 0h1m1 0h1m2 0h1m3 0h1m3 0h1m1 0h2m4 0h1M5 22.5h1m3 0h2m1 0h4m1 0h2m2 0h1m3 0h1m4 0h1m3 0h3M5 23.5h2m1 0h1m3 0h2m1 0h3m2 0h1m2 0h1m4 0h5m2 0h1M6 24.5h3m1 0h1m1 0h2m1 0h1m1 0h1m3 0h1m3 0h1m1 0h2m2 0h1m1 0h2M5 25.5h1m1 0h2m4 0h1m2 0h4m3 0h1m4 0h3m2 0h1m1 0h2M4 26.5h1m1 0h2m1 0h2m1 0h1m1 0h1m1 0h3m2 0h1m3 0h1m4 0h1m1 0h2m1 0h2M5 27.5h1m2 0h2m1 0h9m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m4 0h2M4 28.5h1m1 0h2m2 0h1m1 0h2m2 0h3m1 0h2m2 0h1m2 0h12M12 29.5h1m2 0h1m1 0h1m3 0h1m2 0h2m1 0h2m3 0h2m2 0h1M4 30.5h7m2 0h6m3 0h1m3 0h3m1 0h1m1 0h1m1 0h3M4 31.5h1m5 0h1m3 0h4m2 0h3m1 0h3m1 0h1m3 0h1m2 0h2M4 32.5h1m1 0h3m1 0h1m1 0h1m1 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h6m2 0h1M4 33.5h1m1 0h3m1 0h1m2 0h3m1 0h1m1 0h2m1 0h3m1 0h2m4 0h1m1 0h3M4 34.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h4m1 0h4m1 0h1m4 0h2m2 0h1M4 35.5h1m5 0h1m3 0h1m1 0h2m2 0h3m1 0h2m6 0h1m2 0h1M4 36.5h7m1 0h1m1 0h3m1 0h4m1 0h3m1 0h2m1 0h1m1 0h2m1 0h2"></path>
+          </svg>
+        </a>
+
+        <div id="cta-support" class="cta-support hidden-at-start">
+          <strong>Наведите камеру</strong>
+          <span>https://sloobman.github.io/startups_third_sem/</span>
+        </div>
+        <div id="closing-rule" class="closing-rule hidden-at-start" aria-hidden="true"></div>
+
+        <div id="particle-layer" class="particle-layer" aria-hidden="true"></div>
+        <div class="grain" aria-hidden="true"></div>
+      </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script>
+      (function () {
+        var STAGE_WIDTH = 1080;
+        var STAGE_HEIGHT = 1920;
+        var stageWindow = document.getElementById("stage-window");
+        var stage = document.getElementById("stage");
+
+        function fitStage() {
+          var scale = Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT);
+          stageWindow.style.width = Math.floor(STAGE_WIDTH * scale) + "px";
+          stageWindow.style.height = Math.floor(STAGE_HEIGHT * scale) + "px";
+          stage.style.transform = "scale(" + scale + ")";
+        }
+
+        fitStage();
+        window.addEventListener("resize", fitStage, { passive: true });
+
+        function splitLetters(element) {
+          var text = element.textContent;
+          element.textContent = "";
+          var fragments = [];
+          for (var index = 0; index < text.length; index += 1) {
+            var character = text.charAt(index);
+            var letter = document.createElement("span");
+            letter.className = character === " " ? "letter space" : "letter";
+            letter.textContent = character === " " ? " " : character;
+            element.appendChild(letter);
+            fragments.push(letter);
+          }
+          return fragments;
+        }
+
+        function createChaosCards() {
+          var layer = document.getElementById("chaos-layer");
+          var labels = [
+            "Ссылка на потом",
+            "Важный PDF",
+            "Новая идея",
+            "Статья дня",
+            "Заметка из чата",
+            "Полезный пост"
+          ];
+          var cards = [];
+
+          for (var index = 0; index < 19; index += 1) {
+            var card = document.createElement("article");
+            var angle = Math.random() * Math.PI * 2;
+            var distance = 280 + Math.random() * 260;
+            var edge = Math.floor(Math.random() * 4);
+            var startX = edge === 0 ? -760 : edge === 1 ? 760 : (Math.random() - 0.5) * 1360;
+            var startY = edge === 2 ? -1120 : edge === 3 ? 1120 : (Math.random() - 0.5) * 1700;
+
+            card.className = "chaos-card";
+            card.innerHTML = "<strong>" + labels[index % labels.length] + "</strong><span>" + (index % 3 === 0 ? "Сохранить" : "Открыто сейчас") + "</span>";
+            layer.appendChild(card);
+            cards.push({
+              node: card,
+              startX: startX,
+              startY: startY,
+              targetX: Math.cos(angle) * distance,
+              targetY: Math.sin(angle) * distance * 1.18,
+              targetRotation: -43 + Math.random() * 86,
+              startRotation: -110 + Math.random() * 220,
+              scale: 0.68 + Math.random() * 0.34,
+              delay: Math.random() * 0.86,
+              drift: -13 + Math.random() * 26
+            });
+          }
+          return cards;
+        }
+
+        function createFinalParticles() {
+          var layer = document.getElementById("particle-layer");
+          var particles = [];
+
+          for (var index = 0; index < 34; index += 1) {
+            var particle = document.createElement("span");
+            var x = 90 + Math.random() * 900;
+            var y = 360 + Math.random() * 1120;
+            particle.className = "final-particle" + (index % 5 === 0 ? " diamond" : "");
+            particle.style.width = (7 + Math.random() * 12) + "px";
+            particle.style.height = particle.style.width;
+            layer.appendChild(particle);
+            particles.push({
+              node: particle,
+              x: x,
+              y: y,
+              delay: Math.random() * 1.45,
+              driftX: -48 + Math.random() * 96,
+              driftY: -72 + Math.random() * 144,
+              scale: 0.55 + Math.random() * 0.85
+            });
+          }
+          return particles;
+        }
+
+        function buildTimeline() {
+          if (!window.gsap) {
+            throw new Error("Не удалось загрузить GSAP. Проверьте подключение к интернету и перезагрузите страницу.");
+          }
+
+          var heroLogo = document.getElementById("hero-logo");
+          var heroHalo = document.getElementById("hero-halo");
+          var problemCopy = document.getElementById("problem-copy");
+          var problemLetters = splitLetters(document.getElementById("typing-line"));
+          var typingCaret = document.getElementById("typing-caret");
+          var noiseQuestion = document.getElementById("noise-question");
+          var solutionTitle = document.getElementById("solution-title");
+          var solutionWords = solutionTitle.querySelectorAll("span");
+          var deviceScene = document.getElementById("device-scene");
+          var phone = deviceScene.querySelector(".phone");
+          var captureScreen = document.getElementById("capture-screen");
+          var libraryScreen = document.getElementById("library-screen");
+          var libraryTags = libraryScreen.querySelectorAll(".library-tag");
+          var articleFly = document.getElementById("article-fly");
+          var cursorDot = document.getElementById("cursor-dot");
+          var clickHalo = document.getElementById("click-halo");
+          var savedCheck = document.getElementById("saved-check");
+          var archiveItem = document.getElementById("archive-item");
+          var saveCaption = document.getElementById("save-caption");
+          var organizeCaption = document.getElementById("organize-caption");
+          var valueItems = [
+            document.getElementById("value-one"),
+            document.getElementById("value-two"),
+            document.getElementById("value-three")
+          ];
+          var valueClaim = document.getElementById("value-claim");
+          var topLogo = document.getElementById("top-logo");
+          var closingTitle = document.getElementById("closing-title");
+          var closingWords = closingTitle.querySelectorAll("span");
+          var qrCard = document.getElementById("qr-card");
+          var ctaSupport = document.getElementById("cta-support");
+          var closingRule = document.getElementById("closing-rule");
+          var chaosCards = createChaosCards();
+          var finalParticles = createFinalParticles();
+          var endHold = { progress: 0 };
+
+          gsap.set(heroLogo, { xPercent: -50, autoAlpha: 0 });
+          gsap.set(deviceScene, { xPercent: -50, autoAlpha: 0 });
+          gsap.set(qrCard, { xPercent: -50 });
+          gsap.set([problemCopy, noiseQuestion, solutionTitle, articleFly, cursorDot, clickHalo, savedCheck, saveCaption, organizeCaption, valueClaim, topLogo, closingTitle, qrCard, ctaSupport, closingRule], { autoAlpha: 0 });
+          gsap.set(problemLetters, { autoAlpha: 0, y: 4 });
+          gsap.set(solutionWords, { autoAlpha: 0, y: 92, rotateX: -72 });
+          gsap.set(closingWords, { autoAlpha: 0, y: 115, rotateX: -74 });
+          gsap.set(libraryTags, { autoAlpha: 0, y: 18 });
+
+          chaosCards.forEach(function (card) {
+            gsap.set(card.node, {
+              x: card.startX,
+              y: card.startY,
+              rotation: card.startRotation,
+              scale: card.scale * 0.58,
+              autoAlpha: 0
+            });
+          });
+
+          finalParticles.forEach(function (particle) {
+            gsap.set(particle.node, {
+              x: particle.x,
+              y: particle.y,
+              scale: 0.2,
+              autoAlpha: 0,
+              rotation: Math.random() * 90
+            });
+          });
+
+          var timeline = gsap.timeline({ paused: false });
+
+          timeline.fromTo(
+            heroLogo,
+            { autoAlpha: 0, scale: 0.3, y: 110, rotation: -11 },
+            { autoAlpha: 1, scale: 1, y: 0, rotation: 0, duration: 1.16, ease: "back.out(1.7)" },
+            0.25
+          );
+          timeline.fromTo(
+            heroHalo,
+            { scale: 0.45, autoAlpha: 0 },
+            { scale: 1.35, autoAlpha: 1, duration: 1.2, ease: "power2.out" },
+            0.28
+          );
+
+          chaosCards.forEach(function (card) {
+            timeline.to(
+              card.node,
+              {
+                x: card.targetX,
+                y: card.targetY,
+                rotation: card.targetRotation,
+                scale: card.scale,
+                autoAlpha: 1,
+                duration: 1.05 + card.delay * 0.45,
+                ease: "back.out(1.45)"
+              },
+              1.14 + card.delay
+            );
+            timeline.to(
+              card.node,
+              {
+                y: card.targetY + card.drift,
+                rotation: card.targetRotation + card.drift,
+                duration: 1.28,
+                ease: "sine.inOut"
+              },
+              7.34 + card.delay * 0.16
+            );
+          });
+
+          timeline.to(problemCopy, { autoAlpha: 1, duration: 0.12 }, 3.65);
+          var typingStart = 3.78;
+          var typingDuration = (problemLetters.length - 1) * 0.035 + 0.012;
+          var typingPosition = { index: 0 };
+          timeline.to(
+            problemLetters,
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.012,
+              stagger: 0.035,
+              ease: "none"
+            },
+            typingStart
+          );
+          timeline.to(
+            typingPosition,
+            {
+              index: problemLetters.length - 1,
+              duration: typingDuration,
+              ease: "none",
+              onUpdate: function () {
+                problemLetters[Math.floor(typingPosition.index)].after(typingCaret);
+              }
+            },
+            typingStart
+          );
+          timeline.to(typingCaret, { autoAlpha: 0, duration: 0.2, repeat: 2, yoyo: true, ease: "steps(1)" }, typingStart + typingDuration);
+
+          timeline.to(problemCopy, { autoAlpha: 0, y: -34, duration: 0.46, ease: "power2.in" }, 9.78);
+          timeline.to(heroLogo, { scale: 1.28, duration: 0.25, ease: "power2.in" }, 10.0);
+          timeline.to(heroHalo, { scale: 2.35, autoAlpha: 1, duration: 0.34, ease: "power2.out" }, 10.02);
+          timeline.to(heroLogo, { scale: 0.84, duration: 0.42, ease: "back.out(2.2)" }, 10.3);
+
+          chaosCards.forEach(function (card) {
+            timeline.to(
+              card.node,
+              { x: 0, y: 0, rotation: 0, scale: 0.08, autoAlpha: 0, duration: 0.67, ease: "power4.in" },
+              10.38 + Math.random() * 0.24
+            );
+          });
+
+          timeline.fromTo(
+            noiseQuestion,
+            { autoAlpha: 0, y: 35, scale: 0.94 },
+            { autoAlpha: 1, y: 0, scale: 1, duration: 0.46, ease: "back.out(1.7)" },
+            11.45
+          );
+          timeline.to(noiseQuestion, { autoAlpha: 0, y: -24, duration: 0.46, ease: "power2.in" }, 12.55);
+          timeline.to(heroLogo, { autoAlpha: 0, scale: 0.55, duration: 0.48, ease: "power2.in" }, 12.92);
+          timeline.to(heroHalo, { autoAlpha: 0, scale: 2.8, duration: 0.58, ease: "power2.out" }, 12.92);
+
+          timeline.to(solutionTitle, { autoAlpha: 1, duration: 0.1 }, 13.1);
+          timeline.to(solutionWords, { autoAlpha: 1, y: 0, rotateX: 0, duration: 0.72, stagger: 0.21, ease: "back.out(1.55)" }, 13.15);
+          timeline.to(solutionTitle, { autoAlpha: 0, y: -45, duration: 0.55, ease: "power2.in" }, 19.25);
+
+          timeline.fromTo(
+            deviceScene,
+            { autoAlpha: 0, y: 340, scale: 0.86, rotationX: 22, rotationY: -18 },
+            { autoAlpha: 1, y: 0, scale: 1, rotationX: 0, rotationY: 0, duration: 1.28, ease: "back.out(1.25)" },
+            20.0
+          );
+          timeline.fromTo(
+            articleFly,
+            { autoAlpha: 0, x: 650, y: -950, rotation: 28, rotationY: -28, scale: 0.76 },
+            { autoAlpha: 1, x: 0, y: 0, rotation: -4, rotationY: 0, scale: 1, duration: 1.14, ease: "power3.out" },
+            21.62
+          );
+          timeline.fromTo(
+            cursorDot,
+            { autoAlpha: 0, x: 58, y: 70, scale: 0.5 },
+            { autoAlpha: 1, x: 0, y: 0, scale: 1, duration: 0.42, ease: "back.out(1.8)" },
+            23.28
+          );
+          timeline.to(cursorDot, { x: -12, y: -18, duration: 0.38, ease: "power2.inOut" }, 23.8);
+          timeline.fromTo(clickHalo, { autoAlpha: 0.9, scale: 0.32 }, { autoAlpha: 0, scale: 2.55, duration: 0.55, ease: "power2.out" }, 24.18);
+          timeline.to(cursorDot, { scale: 0.84, duration: 0.11, yoyo: true, repeat: 1, ease: "power2.inOut" }, 24.16);
+          timeline.to(
+            articleFly,
+            { autoAlpha: 0, x: -48, y: 130, scale: 0.34, rotationY: 94, rotation: -18, duration: 0.68, ease: "power3.in" },
+            24.38
+          );
+          timeline.fromTo(
+            archiveItem,
+            { autoAlpha: 0, y: 50, rotateX: -38, scale: 0.86 },
+            { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, duration: 0.56, ease: "back.out(1.6)" },
+            24.85
+          );
+          timeline.fromTo(
+            savedCheck,
+            { autoAlpha: 0, y: 28, scale: 0.58, rotation: -7 },
+            { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 0.46, ease: "back.out(2)" },
+            25.1
+          );
+          timeline.to(savedCheck, { autoAlpha: 0, y: -20, duration: 0.38, ease: "power2.in" }, 26.48);
+          timeline.to(cursorDot, { autoAlpha: 0, scale: 0.65, duration: 0.3 }, 26.48);
+          timeline.fromTo(saveCaption, { autoAlpha: 0, y: 38 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "back.out(1.5)" }, 26.18);
+          timeline.to(saveCaption, { autoAlpha: 0, y: -24, duration: 0.4, ease: "power2.in" }, 29.35);
+
+          timeline.to(deviceScene, { x: -96, rotationY: -13, rotationX: 5, duration: 1.06, ease: "power2.inOut" }, 30.0);
+          timeline.to(phone, { rotationZ: 1.4, duration: 1.06, ease: "power2.inOut" }, 30.0);
+          timeline.to(captureScreen, { autoAlpha: 0, x: -38, duration: 0.42, ease: "power2.in" }, 30.62);
+          timeline.fromTo(libraryScreen, { autoAlpha: 0, x: 38 }, { autoAlpha: 1, x: 0, duration: 0.54, ease: "power2.out" }, 30.8);
+          timeline.to(libraryTags, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.15, ease: "back.out(1.7)" }, 31.5);
+          timeline.fromTo(organizeCaption, { autoAlpha: 0, y: 38 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "back.out(1.5)" }, 32.15);
+          timeline.to(organizeCaption, { autoAlpha: 0, y: -24, duration: 0.4, ease: "power2.in" }, 38.66);
+          timeline.to(
+            deviceScene,
+            { autoAlpha: 0, y: -100, x: -145, scale: 0.84, rotationY: -21, filter: "blur(6px)", duration: 0.82, ease: "power3.in" },
+            39.12
+          );
+
+          timeline.fromTo(
+            valueItems[0],
+            { autoAlpha: 0, x: -105, scale: 0.76, rotationY: 28 },
+            { autoAlpha: 1, x: 0, scale: 1, rotationY: 0, duration: 0.64, ease: "back.out(1.7)" },
+            40.25
+          );
+          timeline.fromTo(
+            valueItems[1],
+            { autoAlpha: 0, x: 105, scale: 0.76, rotationY: -28 },
+            { autoAlpha: 1, x: 0, scale: 1, rotationY: 0, duration: 0.64, ease: "back.out(1.7)" },
+            42.02
+          );
+          timeline.fromTo(
+            valueItems[2],
+            { autoAlpha: 0, x: -105, scale: 0.76, rotationY: 28 },
+            { autoAlpha: 1, x: 0, scale: 1, rotationY: 0, duration: 0.64, ease: "back.out(1.7)" },
+            43.78
+          );
+          timeline.fromTo(
+            valueClaim,
+            { autoAlpha: 0, y: 62, scale: 0.92 },
+            { autoAlpha: 1, y: 0, scale: 1, duration: 0.7, ease: "back.out(1.35)" },
+            46.45
+          );
+          timeline.to(
+            [valueItems[0], valueItems[1], valueItems[2], valueClaim],
+            { autoAlpha: 0, y: -46, scale: 0.94, duration: 0.56, stagger: 0.05, ease: "power2.in" },
+            49.34
+          );
+
+          timeline.fromTo(topLogo, { autoAlpha: 0, y: -35, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.54, ease: "back.out(1.7)" }, 50.22);
+          timeline.to(closingTitle, { autoAlpha: 1, duration: 0.08 }, 50.52);
+          timeline.to(closingWords, { autoAlpha: 1, y: 0, rotateX: 0, duration: 0.66, stagger: 0.31, ease: "back.out(1.6)" }, 50.55);
+
+          finalParticles.forEach(function (particle) {
+            timeline.to(
+              particle.node,
+              { autoAlpha: 0.94, scale: particle.scale, duration: 0.28, ease: "power2.out" },
+              50.64 + particle.delay
+            );
+            timeline.to(
+              particle.node,
+              { x: particle.x + particle.driftX, y: particle.y + particle.driftY, rotation: "+=90", duration: 1.22, repeat: 3, yoyo: true, ease: "sine.inOut" },
+              50.78 + particle.delay
+            );
+          });
+
+          timeline.fromTo(qrCard, { autoAlpha: 0, y: 60, scale: 0.82 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.64, ease: "back.out(1.65)" }, 53.75);
+          timeline.fromTo(ctaSupport, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.46, ease: "power2.out" }, 54.38);
+          timeline.fromTo(closingRule, { autoAlpha: 0, scaleX: 0 }, { autoAlpha: 1, scaleX: 1, duration: 0.44, ease: "power2.out" }, 54.62);
+          timeline.to(qrCard, { scale: 1.035, duration: 0.32, repeat: 3, yoyo: true, ease: "sine.inOut" }, 55.18);
+
+          timeline.to(endHold, { progress: 1, duration: 2, ease: "none" }, 58);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", buildTimeline, { once: true });
+        } else {
+          buildTimeline();
+        }
+      }());
+    </script>
   </body>
 </html>
