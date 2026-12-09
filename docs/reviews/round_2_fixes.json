@@ -1,0 +1,43 @@
+{
+  "tech_and_fin": [
+    {
+      "files_modified": [
+        "app/db.js",
+        "app/app.js",
+        "extension/background.js",
+        "extension/popup.js",
+        "tests/test_api.py",
+        "tests/test_finance.py",
+        "tests/e2e_browser.py",
+        "docs/testing/api_protocol.json",
+        "docs/testing/traceability_matrix.md",
+        "docs/testing/regression_plan.md",
+        "docs/testing/defect_register.md"
+      ],
+      "summary": "Исправлены все технические замечания Раунда 2 в клиентских модулях, сервисном воркере расширения, тестах и тестовой документации без изменения docs/coursework/coursework_master.md и finance/*.",
+      "verification_result": "python3 -m unittest discover -s tests -p \"test_*.py\" -v: 6/6 OK (0.838s); python3 tests/e2e_browser.py: 3/3 OK (11.969s, headless Chrome 134, включая MV3 Service Worker)."
+    },
+    {
+      "files_modified": [
+        "finance/generate_model.py",
+        "finance/holdit_financial_model.xlsx",
+        "finance/model_summary.json",
+        "docs/diagrams/architecture.dot",
+        "docs/diagrams/architecture.png",
+        "docs/diagrams/er_schema.dot",
+        "docs/diagrams/er_schema.png",
+        "docs/diagrams/sequence.dot",
+        "docs/diagrams/sequence.png"
+      ],
+      "summary": "Внесены правки строго в файлы finance/* и docs/diagrams/* без изменения docs/coursework/coursework_master.md, кода приложения и тестов. В finance/generate_model.py добавлена единая имитация _simulate_cohort_12m, матрицы чувствительности на листе Sensitivity (строки 10–25 и 28–31) переведены на живые формулы Excel со ссылкой на помесячные блоки (строки 36–275), в Assumptions!B15 и Sensitivity!B6 сохранён точный кэш 209.088 с форматом отображения 0.00, уточнено примечание по ставке ЮKassa 2,8% vs 3,5%/54-ФЗ, на листе TAM_SAM_SOM выделен столбец платящей аудитории и строка активной базы 12-го месяца при сохранении B4 (=Monthly_PnL_12M!C14) и C4 (=Monthly_PnL_12M!H14), коэффициенты SAM помечены как экспертные допущения, лист Competitors синхронизирован с таблицей 1.1, а также исправлен ContentType книги (/xl/workbook.xml -> spreadsheetml.sheet.main+xml) и подключены стили числовых форматов. В docs/diagrams/*.dot и пересобранных PNG устранены термины «лендинг» и «Reader View», добавлены все триггеры extension/background.js, в er_schema.dot отмечены поля IndexedDB (summary, is_archived, updated_at), заполняемые после синхронизации, а в sequence.dot офлайн-чтение 4б–4в проведено через веб-библиотеку и детализирован шаг клиппера 8а–8в.",
+      "verification_result": "python3 finance/generate_model.py выполнен успешно (Total signups: 9262, Year1 revenue: 433011.0, Year1 expenses: 473302.98, Year1 op_profit: -40291.98, Break-even: 161); python3 -m unittest discover -s tests -p \"test_finance*.py\" -v прошёл (Ran 2 tests in 0.038s, OK); пересчёт finance/holdit_financial_model.xlsx через LibreOffice 25.8.4.2 подтвердил 0 расхождений по всем 2185 формулам (sheet1: 2, sheet2: 10, sheet4: 183, sheet5: 1990); все три PNG-диаграммы пересобраны через dot -Tpng -Gdpi=150 и проверены визуально."
+    }
+  ],
+  "prose_fix": {
+    "files_modified": [
+      "docs/coursework/coursework_master.md"
+    ],
+    "summary": "Обновлён файл docs/coursework/coursework_master.md для закрытия замечаний аудита Раунда 2 (major и minor) с учётом исправлений в клиентском коде, тестах, финансовой модели и диаграммах: исправлены наименование института («Институт перспективных технологий и индустриального программирования»), реквизиты титульного листа и листа задания по шаблону кафедры (включая гриф утверждения заведующего кафедрой А. В. Юдина, согласование темы и границы клиентского репозитория), устранена двойная нумерация в разделе СОДЕРЖАНИЕ, согласованы таблицы 1.1–1.3 и разделы 1.2–1.4 (ограничения ранних учебных отчётов команды, статус сниженного тарифа эквайринга 2,8 % против базовых 3,5 % и чеков 54-ФЗ, экспертный характер коэффициентов SAM 22 % и 12 %, разделение платящей аудитории и регистраций на листе TAM_SAM_SOM, формульный пересчёт матриц Sensitivity), приведены к единому стандарту терминология, кавычки, перечисления, неразрывные пробелы (266 вхождений), расшифровка сокращений (AI/NLP, REST API, № 152-ФЗ, НК РФ, S3, VPS, MVP, ARIA, XSS, CDP, CRUD), заменены заглушки рисунков на ссылки на 7 существующих PNG-файлов, уточнены URL источников [7], [13], [14], добавлены описания исправлений по R2-CODE-01..04 (офлайн-удаление в app/db.js и app/app.js, пять обработчиков extension/background.js, try/catch в seedDemo, тесты tests/test_api.py API-01..09, tests/test_finance.py с проверкой <f>/<v>, tests/e2e_browser.py с проверкой MV3 Service Worker, дефекты DEF-01..DEF-12), а также переписаны списки с жирными заголовками в 2.3 и 3.3 в связную прозу с добавлением коротких предложений для неоднородного ритма в 1.2, 1.4, 3.3 и ЗАКЛЮЧЕНИИ.",
+    "verification_result": "После финальной правки docs/coursework/coursework_master.md выполнена автоматизированная проверка документа Python-скриптом: 0 стоп-слов/жаргонизмов/недостающих неразрывных пробелов, 266 неразрывных пробелов, точное совпадение Листинга 3.1 (script.js:83–116) и Листинга 3.2 (api/server.py:279–298), наличие всех 7 PNG-изображений и ссылок [1]–[19], наличие коротких предложений 4–9 слов в 1.2, 1.4, 3.3 и ЗАКЛЮЧЕНИИ. До правок документа в этом же сеансе проверены тесты репозитория: python3 -m unittest discover -s tests -p \"test_*.py\" -v (6/6 OK, 0.857s) и python3 tests/e2e_browser.py (3/3 OK, 10.675s)."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "tech_and_fin": [
+    {
+      "files_modified": [
+        "styles.css",
+        "app/index.html",
+        "app/cleaner.js",
+        "app/db.js",
+        "app/app.js",
+        "extension/content.js",
+        "extension/manifest.json",
+        "extension/background.js",
+        "extension/popup.css",
+        "extension/popup.js",
+        "api/server.py",
+        "tests/test_api.py",
+        "docs/testing/api_protocol.json",
+        "docs/testing/defect_register.md",
+        "docs/testing/regression_plan.md",
+        "docs/testing/traceability_matrix.md",
+        "docs/testing/screenshots/landing_desktop.png",
+        "docs/testing/screenshots/webapp_reader_desktop.png",
+        "docs/testing/screenshots/extension_popup_340.png",
+        "docs/testing/screenshots/webapp_mobile_375.png"
+      ],
+      "summary": "Исправлены все технические замечания аудита в разрешённых файлах (styles.css, app/*, extension/*, api/*, tests/*, docs/testing/*) без изменения docs/coursework/coursework_master.md и finance/*. Включая: безопасную очистку DOM без подстрочного [class*='ad'], унификацию парсера на клиенте, в расширении и на сервере, сохранение офлайн-выделений при синхронизации IndexedDB, разделение 4xx-валидации и сетевых/5xx-сбоев, доработку background.js с alarms/online-триггерами и :focus-visible в popup.css, добавление id/aria-controls к вкладкам app/index.html, исправление do_PATCH (400/422) и OpenAPI-схемы в api/server.py, расширение негативных проверок в tests/test_api.py, устранение перекрытия .chip-two/.chip-three на лендинге, пересъёмку всех 4 скриншотов и актуализацию docs/testing/*.",
+      "verification_result": "python3 -m unittest discover -s tests -p \"test_*.py\" -v: Ran 6 tests in 0.841s — OK (4/4 в tests/test_api.py, 2/2 в tests/test_finance.py). Headless Google Chrome 134 CDP E2E: пройдены проверки ширин 320, 375, 768, 1024, 1280, 1440 px для index.html и app/index.html (scrollWidth - innerWidth <= 0), отсутствие перекрытия чипов с .app-card-main, диапазон шрифта 13–22 px, экспорт .md, поиск (2 из 3 • 0.30 мс), отказ 422 без постановки в очередь в app/ и extension/, сохранение офлайн-выделений при ресинхронизации и безопасные селекторы content.js."
+    },
+    {
+      "files_modified": [
+        "finance/generate_model.py",
+        "finance/holdit_financial_model.xlsx",
+        "finance/model_summary.json",
+        "docs/diagrams/architecture.dot",
+        "docs/diagrams/architecture.png",
+        "docs/diagrams/er_schema.dot",
+        "docs/diagrams/er_schema.png",
+        "docs/diagrams/sequence.dot",
+        "docs/diagrams/sequence.png"
+      ],
+      "summary": "Исправлены замечания аудита Раунда 1, относящиеся к финансовой модели (FIN-02, FIN-04, FIN-06) и диаграммам архитектуры, ER-схемы и последовательности (CODE-04, CODE-09, F-03, F-06), без изменений в docs/coursework/coursework_master.md, коде приложения и тестах. Перегенерированы finance/holdit_financial_model.xlsx, finance/model_summary.json и PNG-диаграммы.",
+      "verification_result": "python3 finance/generate_model.py выполнен успешно (Totals: total_signups=9262, year1_revenue=433011.0, year1_expenses=473302.98, year1_op_profit=-40291.98, breakeven_paid=161); пересчёт формул проверен через LibreOffice 25.8.4.2 (TAM_SAM_SOM!B4=9262, TAM_SAM_SOM!C4=433011, Sensitivity N_be=161); dot -Tpng -Gdpi=150 для всех трёх диаграмм отработал без ошибок и предупреждений; python3 -m unittest discover -s tests -p \"test_finance*.py\" -v — 2/2 OK (0.003s)."
+    }
+  ],
+  "prose_fix": {
+    "files_modified": [
+      "docs/coursework/coursework_master.md"
+    ],
+    "summary": "Обновлён файл docs/coursework/coursework_master.md с устранением замечаний аудита Раунда 1 (CODE-01..CODE-11, FIN-01..FIN-06, F-01..F-08, NC-01..NC-08): синхронизированы финансовые таблицы, формулы, диаграммы, листинги кода (script.js:83–116 и api/server.py:279–298), протоколы испытаний и дефекты, добавлены титульный лист, задание и содержание, унифицированы роли команды и приведён текст к нормоконтролю РТУ МИРЭА и стилю без ИИ-клише.",
+    "verification_result": "Скриптовая проверка docs/coursework/coursework_master.md: 167 неразрывных пробелов (\\u00a0), 0 запрещённых клише и терминов, все 19 источников [1..19] и ссылки на таблицы/рисунки/формулы/листинги подтверждены, суммы Таблицы 1.3 (9262, 433011.00, 473302.98, -40291.98) совпадают с finance/model_summary.json, Листинг 3.1 (script.js:83–116), Листинг 3.2 (api/server.py:279–298) и JSON Приложения Б (API-02, API-05) побайтно сверены с исходными файлами и docs/testing/api_protocol.json."
+  }
+}

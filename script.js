@@ -81,18 +81,37 @@ document.querySelectorAll("[data-count]").forEach((counter) => {
 });
 
 const casePanel = document.querySelector("[data-case-panel]");
-document.querySelectorAll("[data-case]").forEach((button) => {
+const caseTabs = document.querySelectorAll("[data-case]");
+caseTabs.forEach((button) => {
   button.addEventListener("click", () => {
     const content = caseContent[button.dataset.case];
     if (!casePanel || !content) return;
 
-    document.querySelectorAll("[data-case]").forEach((tab) => tab.classList.remove("is-active"));
+    caseTabs.forEach((tab) => {
+      tab.classList.remove("is-active");
+      tab.setAttribute("aria-selected", "false");
+    });
     button.classList.add("is-active");
-    casePanel.innerHTML = `
-      <p class="case-label">${content.label}</p>
-      <h3>${content.title}</h3>
-      <ul>${content.bullets.map((item) => `<li>${item}</li>`).join("")}</ul>
-    `;
+    button.setAttribute("aria-selected", "true");
+    if (button.id) {
+      casePanel.setAttribute("aria-labelledby", button.id);
+    }
+
+    const labelEl = document.createElement("p");
+    labelEl.className = "case-label";
+    labelEl.textContent = content.label;
+
+    const headingEl = document.createElement("h3");
+    headingEl.textContent = content.title;
+
+    const listEl = document.createElement("ul");
+    content.bullets.forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      listEl.append(li);
+    });
+
+    casePanel.replaceChildren(labelEl, headingEl, listEl);
   });
 });
 

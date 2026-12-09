@@ -1,0 +1,101 @@
+digraph HoldItSequence {
+  rankdir=TB;
+  splines=line;
+  ordering=out;
+  graph [fontname="DejaVu Sans", fontsize=13, pad="0.3", nodesep="0.6", ranksep="0.55"];
+  node [fontname="DejaVu Sans", fontsize=11.5, color="#101726", penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#101726"];
+
+  // Participant headers (left-to-right: U, W, I, S, E, B)
+  node [shape=box, style="rounded,filled", fillcolor="#F7F5EF"];
+  U0 [label="Пользователь", group="U"];
+  W0 [label="Веб-библиотека\n(app.js + cleaner.js)", group="W"];
+  I0 [label="IndexedDB\n(app/db.js)", group="I"];
+  S0 [label="REST API + SQLite\n(api/server.py)", group="S"];
+  E0 [label="Клиппер\n(content.js + popup.js)", group="E"];
+  B0 [label="Фоновый воркер\n(background.js)", group="B"];
+  {
+    rank=same;
+    U0 -> W0 -> I0 -> S0 -> E0 -> B0 [style=invis, weight=1];
+  }
+
+  // Timeline anchor points
+  node [shape=point, width=0.06, height=0.06, label="", style=filled, fillcolor="#101726"];
+  U1 [group="U"]; W1 [group="W"]; I1 [group="I"]; S1 [group="S"]; E1 [group="E"]; B1 [group="B"];
+  {rank=same; U1 -> W1 -> I1 -> S1 -> E1 -> B1 [style=invis, weight=1];}
+
+  U2 [group="U"]; I2 [group="I"]; S2 [group="S"]; E2 [group="E"]; B2 [group="B"];
+  W2 [group="W", shape=box, style="rounded,filled", fillcolor="#F7F5EF",
+      label="2. cleanArticleInput() [DOMParser]\nisNetworkAllowed() [без API-теста]"];
+  {rank=same; U2 -> W2 -> I2 -> S2 -> E2 -> B2 [style=invis, weight=1];}
+
+  U3 [group="U"]; W3 [group="W"]; I3 [group="I"]; S3 [group="S"]; E3 [group="E"]; B3 [group="B"];
+  {rank=same; U3 -> W3 -> I3 -> S3 -> E3 -> B3 [style=invis, weight=1];}
+
+  U4 [group="U"]; W4 [group="W"]; I4 [group="I"]; S4 [group="S"]; E4 [group="E"]; B4 [group="B"];
+  {rank=same; U4 -> W4 -> I4 -> S4 -> E4 -> B4 [style=invis, weight=1];}
+
+  U5 [group="U"]; W5 [group="W"]; I5 [group="I"]; S5 [group="S"]; E5 [group="E"]; B5 [group="B"];
+  {rank=same; U5 -> W5 -> I5 -> S5 -> E5 -> B5 [style=invis, weight=1];}
+
+  U6 [group="U"]; W6 [group="W"]; I6 [group="I"]; S6 [group="S"]; E6 [group="E"]; B6 [group="B"];
+  {rank=same; U6 -> W6 -> I6 -> S6 -> E6 -> B6 [style=invis, weight=1];}
+
+  U7 [group="U"]; W7 [group="W"]; I7 [group="I"]; S7 [group="S"]; E7 [group="E"]; B7 [group="B"];
+  {rank=same; U7 -> W7 -> I7 -> S7 -> E7 -> B7 [style=invis, weight=1];}
+
+  U8 [group="U"]; W8 [group="W"]; I8 [group="I"]; S8 [group="S"]; E8 [group="E"]; B8 [group="B"];
+  {rank=same; U8 -> W8 -> I8 -> S8 -> E8 -> B8 [style=invis, weight=1];}
+
+  U9 [group="U"]; W9 [group="W"]; I9 [group="I"]; S9 [group="S"]; E9 [group="E"]; B9 [group="B"];
+  {rank=same; U9 -> W9 -> I9 -> S9 -> E9 -> B9 [style=invis, weight=1];}
+
+  U10 [group="U"]; W10 [group="W"]; I10 [group="I"]; S10 [group="S"]; E10 [group="E"]; B10 [group="B"];
+  {rank=same; U10 -> W10 -> I10 -> S10 -> E10 -> B10 [style=invis, weight=1];}
+
+  U11 [group="U"]; W11 [group="W"]; I11 [group="I"]; S11 [group="S"]; E11 [group="E"]; B11 [group="B"];
+  {rank=same; U11 -> W11 -> I11 -> S11 -> E11 -> B11 [style=invis, weight=1];}
+
+  U12 [group="U"]; W12 [group="W"]; I12 [group="I"]; S12 [group="S"]; E12 [group="E"]; B12 [group="B"];
+  {rank=same; U12 -> W12 -> I12 -> S12 -> E12 -> B12 [style=invis, weight=1];}
+
+  U13 [group="U"]; W13 [group="W"]; I13 [group="I"]; S13 [group="S"]; E13 [group="E"]; B13 [group="B"];
+  {rank=same; U13 -> W13 -> I13 -> S13 -> E13 -> B13 [style=invis, weight=1];}
+
+  U14 [group="U"]; W14 [group="W"]; I14 [group="I"]; S14 [group="S"]; E14 [group="E"]; B14 [group="B"];
+  {rank=same; U14 -> W14 -> I14 -> S14 -> E14 -> B14 [style=invis, weight=1];}
+
+  U15 [group="U"]; W15 [group="W"]; I15 [group="I"]; S15 [group="S"]; E15 [group="E"]; B15 [group="B"];
+  {rank=same; U15 -> W15 -> I15 -> S15 -> E15 -> B15 [style=invis, weight=1];}
+
+  // Vertical dashed lifelines
+  edge [style=dashed, arrowhead=none, color="#7A828C", weight=1000];
+  U0 -> U1 -> U2 -> U3 -> U4 -> U5 -> U6 -> U7 -> U8 -> U9 -> U10 -> U11 -> U12 -> U13 -> U14 -> U15;
+  W0 -> W1 -> W2 -> W3 -> W4 -> W5 -> W6 -> W7 -> W8 -> W9 -> W10 -> W11 -> W12 -> W13 -> W14 -> W15;
+  I0 -> I1 -> I2 -> I3 -> I4 -> I5 -> I6 -> I7 -> I8 -> I9 -> I10 -> I11 -> I12 -> I13 -> I14 -> I15;
+  S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> S7 -> S8 -> S9 -> S10 -> S11 -> S12 -> S13 -> S14 -> S15;
+  E0 -> E1 -> E2 -> E3 -> E4 -> E5 -> E6 -> E7 -> E8 -> E9 -> E10 -> E11 -> E12 -> E13 -> E14 -> E15;
+  B0 -> B1 -> B2 -> B3 -> B4 -> B5 -> B6 -> B7 -> B8 -> B9 -> B10 -> B11 -> B12 -> B13 -> B14 -> B15;
+
+  // Messages (chronological top-to-bottom)
+  edge [style=solid, arrowhead=vee, color="#101726", constraint=false, weight=0, penwidth=1.4];
+
+  U1 -> W1 [label="1. Сохранить\n(raw_html, url)"];
+
+  W3 -> S3 [label="3а. [Онлайн] POST /api/articles\n(client_id, raw_html)", color="#1D4E89"];
+  S4 -> W4 [label="4а. BEGIN IMMEDIATE → 201 Created\n(или 200 OK при повторе)", style=dashed, color="#1D4E89"];
+  W5 -> I5 [label="5а. putLocalArticle\n(sync_status = \"synced\")", color="#1D4E89"];
+
+  W6 -> I6 [label="3б. [Офлайн / сбой]\nputLocalArticle(\"pending\") +\nenqueueSyncOp(\"create_article\")", color="#B84A27"];
+  I7 -> W7 [label="4б. Локальный снимок\nиз IndexedDB", style=dashed, color="#B84A27"];
+  W8 -> U8 [label="4в. Сразу доступно:\nрежим чистого чтения, поиск (< 200 мс), .md", style=dashed, color="#B84A27"];
+
+  W9 -> S9 [label="5б. [Появление сети] flushSyncQueue()\n→ POST /api/articles (client_id)", color="#2A7B57"];
+  S10 -> W10 [label="6б. 200 OK / 201 Created\n(идемпотентно) → synced,\nremoveQueueItem()", style=dashed, color="#2A7B57"];
+
+  U11 -> E11 [label="7. [Клиппер] Клик «Сохранить» в popup (340 пикс.);\ncontent.js парсит вкладку (без cleaner.js и IndexedDB)"];
+  E12 -> S12 [label="8а. POST /api/articles (поле content)"];
+  S13 -> E13 [label="8б. 200 OK / 201 Created\nили ошибка 5xx / сбой сети", style=dashed];
+  E14 -> B14 [label="8в. [При сбое] очередь chrome.storage.local\n+ сообщение FLUSH_QUEUE / chrome.alarms", style=dashed];
+  B15 -> S15 [label="8г. Повтор POST /api/articles\n(onInstalled / onStartup / onAlarm)", style=dashed, color="#2A7B57"];
+}

@@ -1,0 +1,693 @@
+[
+  {
+    "auditor": "Независимый проверяющий преподаватель РТУ МИРЭА (аудит продукта, кода, API и тестов) — Раунд 3",
+    "findings": [
+      {
+        "id": "R3-CODE-01",
+        "issue": "Незакрытая часть замечания R2-03 и прямое расхождение README.md с фактическим кодом: 1) в корне репозитория по-прежнему отсутствует файл зависимостей requirements.txt с пакетом httpx (требуется для tests/test_api.py и tests/e2e_browser.py), что признано в docs/coursework/coursework_master.md#L472; 2) корневой README.md#L1-L17 не обновлялся с этапа статического лендинга: содержит недостоверные утверждения о кнопке с mailto: (строка 13; в index.html нет mailto:-ссылок) и «lightweight pointer cursor» (строка 17; в script.js и styles.css кастомный курсор отсутствует), а инструкции по запуску api/server.py, app/, распакованного расширения extension/ и тестов tests/ полностью отсутствуют, что нарушает п. 3.3 методических указаний 2026 года.",
+        "location": "README.md#L1-L17; requirements.txt (отсутствует); docs/coursework/coursework_master.md#L472",
+        "required_fix": "Создать requirements.txt с зависимостью httpx, полностью актуализировать README.md (удалить неверные упоминания mailto: и кастомного курсора, добавить пошаговую инструкцию запуска api/server.py, веб-библиотеки app/, клиппера extension/ и всех тестов в tests/) и обновить абзац технического долга в docs/coursework/coursework_master.md#L472.",
+        "severity": "major"
+      },
+      {
+        "id": "R3-CODE-02",
+        "issue": "Неполнота фактических проверок в tests/e2e_browser.py относительно заявлений таблицы 3.1 (docs/coursework/coursework_master.md#L424,L432,L434,L441) и плана регресса (docs/testing/regression_plan.md#L33,L41-L44): 1) в T-03 (tests/e2e_browser.py#L312-L325) проверяются только ARIA-атрибуты .filter-tab в app/index.html, но не выполняется обход клавишей Tab и не проверяется контур :focus-visible (#ff6b4a) ни на одном из трёх интерфейсов; 2) в T-04 (tests/e2e_browser.py#L288-L296) проверяется только matchMedia, без проверки фактического сброса transform и transition-duration на .reveal/.device-panel/.phone-shell; 3) в T-11 (tests/e2e_browser.py#L383-L408) отсутствует клик по абзацу .reader-paragraph, не нажимается кнопка #export-md и не проверяется запись выделения в API/БД — вместо этого #highlight-quote заполняется программно, а buildMarkdownExport() вызывается напрямую с вручную собранным объектом; 4) поле cls.console_errors (tests/e2e_browser.py#L230) объявлено, но нигде не собирается и не проверяется (при этом загрузка /extension/popup.html вызывает 404 на /favicon.ico); 5) в T-07 (tests/e2e_browser.py#L519-L599) не тестируется инъекция extension/content.js на реальной зашумлённой вкладке и отправка валидной формы через UI popup.html.",
+        "location": "tests/e2e_browser.py#L230,L288-L296,L312-L325,L383-L408,L519-L599; docs/coursework/coursework_master.md#L432,L434,L441; docs/testing/regression_plan.md#L33,L41-L44",
+        "required_fix": "Дополнить tests/e2e_browser.py: подключить сбор Runtime.exceptionThrown/console.error в cls.console_errors с проверкой на 0 ошибок (и добавить favicon в extension/popup.html или исключить 404), реализовать реальный обход Tab с проверкой вычисленного outlineColor (#ff6b4a) на index.html, app/index.html и popup.html, проверить сброс transitionDuration/transform в T-04, выполнить клик по .reader-paragraph и #export-md с проверкой API в T-11, а также проверить инъекцию content.js и отправку валидной формы клиппера в T-07.",
+        "severity": "major"
+      },
+      {
+        "id": "R3-CODE-03",
+        "issue": "Мелкие расхождения между парсерами, клиентской валидацией и защитой статической раздачи: 1) в extension/content.js#L15-L23 при наличии <article> или <main> заголовок h1 ищется только внутри root, без fallback на document.querySelector('h1') перед document.title, в отличие от app/cleaner.js#L33-L37; 2) в app/app.js#L394 проверка /^https?:\\/\\/.+/ допускает пробелы в URL (например, 'https:// bad'), из-за чего в офлайн-режиме невалидная запись попадёт в IndexedDB и sync_queue и будет отклонена сервером с 422 при синхронизации (validate_url в api/server.py#L156 пробелы запрещает); кроме того, при ошибке 4xx в форме выделений онлайн (app/app.js#L508) сообщение пишется в #form-feedback левой панели вместо области выделений; 3) в api/server.py#L658 проверка выхода за пределы корня использует str(candidate).startswith(str(PROJECT_ROOT)) вместо candidate.is_relative_to(PROJECT_ROOT), что теоретически допускает совпадение по префиксу имени соседнего каталога и открывает раздачу служебных файлов вроде .git/ и api/holdit.db.",
+        "location": "extension/content.js#L15-L23; app/cleaner.js#L33-L37; app/app.js#L394,L507-L510; api/server.py#L656-L660",
+        "required_fix": "Добавить fallback clone.querySelector('h1') в extension/content.js, синхронизировать проверку URL в app/app.js с серверной (new URL и запрет пробелов), выводить ошибки формы выделений в зоне читалки и заменить строковую проверку пути в api/server.py на Path.is_relative_to(PROJECT_ROOT) с блокировкой скрытых каталогов и *.db.",
+        "severity": "minor"
+      },
+      {
+        "id": "R3-CODE-04",
+        "issue": "Небольшие неточности в тестовой документации и обработке события online в MV3: 1) в docs/testing/regression_plan.md#L41 в названии набора R-03 сохранён англицизм «Reader View» вместо «режим чистого чтения», а в строках L29, L41, L43, L44 используются «px» и «в т. ч.» вместо «пикс.» и «в том числе»; 2) в docs/coursework/coursework_master.md#L387 и architecture.dot#L28 продолжает фигурировать обработчик online в extension/background.js, хотя в ServiceWorkerGlobalScope (Manifest V3) событие window online не генерируется и реальный автоповтор держат только chrome.alarms, onStartup, onInstalled и FLUSH_QUEUE; 3) в docs/coursework/coursework_master.md#L424 приведены разовые длительности прогонов (0,857 с и 10,675 с; при контрольном прогоне 0,802 с и 11,870 с) без автоматической фиксации E2E-отчёта в docs/testing/.",
+        "location": "docs/testing/regression_plan.md#L29,L41,L43-L44; extension/background.js#L82-L86; docs/coursework/coursework_master.md#L387,L424; docs/diagrams/architecture.dot#L28",
+        "required_fix": "Унифицировать терминологию в docs/testing/regression_plan.md («режим чистого чтения», «пикс.», «в том числе»), убрать неработающую подписку self.addEventListener('online') из extension/background.js (и обновить текст в L387 и architecture.dot#L28), а время прогонов указывать как ориентировочное или сохранять итог E2E-прогона в JSON-протокол.",
+        "severity": "minor"
+      }
+    ],
+    "previous_items_status": [
+      {
+        "evidence": "docs/coursework/coursework_master.md#L335-L368 дословно совпадает со строками 83–116 script.js (проверено посимвольной сверкой).",
+        "id": "CODE-01",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L398-L417 дословно воспроизводит строки 279–298 api/server.py (проверено посимвольной сверкой).",
+        "id": "CODE-02",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L424,L443,L486 и docs/testing/defect_register.md#L8 точно указывают 4 теста в tests/test_api.py и 2 теста в tests/test_finance.py (6/6 OK за 0,802 с при текущем прогоне).",
+        "id": "CODE-03",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/diagrams/architecture.dot и sequence.dot разделяют веб-контур и extension/; extension/content.js#L2-L3 использует NOISE_RE и 9 тегов; extension/background.js и popup.js реализуют alarms, onInstalled, onStartup и FLUSH_QUEUE.",
+        "id": "CODE-04",
+        "resolved": true
+      },
+      {
+        "evidence": "app/db.js#L56-L117 (replaceAllServerArticles) объединяет несинхронизированные выделения; app/app.js#L352-L355,L506-L510 и extension/popup.js#L107-L108,L161-L164 не ставят ошибки 4xx в очередь.",
+        "id": "CODE-05",
+        "resolved": true
+      },
+      {
+        "evidence": "Таблица 3.1 (docs/coursework/coursework_master.md#L430-L443) содержит T-08, T-11, T-12 и API-01..09 в согласовании с docs/testing/traceability_matrix.md.",
+        "id": "CODE-06",
+        "resolved": true
+      },
+      {
+        "evidence": "app/cleaner.js#L7-L51, extension/content.js#L2-L26 и _ArticleHTMLCleaner в api/server.py#L33-L127 унифицированы по 9 тегам и токенной фильтрации NOISE_RE; в coursework_master.md#L373 перечислены все 9 тегов.",
+        "id": "CODE-07",
+        "resolved": true
+      },
+      {
+        "evidence": "extension/popup.css#L13-L19 задаёт :focus-visible (#ff6b4a); app/index.html#L74-L77 задаёт id и aria-controls='article-list'; extension/popup.js#L8-L10,L24-L36 переключает ссылку библиотеки на http://127.0.0.1:8000/app/index.html через chrome.tabs.create.",
+        "id": "CODE-08",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/diagrams/er_schema.dot#L12-L86 включает summary и updated_at в SQLite и разделяет структуры SQLite и IndexedDB; er_schema.png пересобран (1465x1621).",
+        "id": "CODE-09",
+        "resolved": true
+      },
+      {
+        "evidence": "api/server.py#L366-L521 содержит components.schemas, requestBody и ответы 400/404/422; do_PATCH (#L695-L714) разделяет 400 и 422; ограничение <p class='reader-paragraph'> описано в docs/coursework/coursework_master.md#L472.",
+        "id": "CODE-10",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L131,L309-L312,L472 разграничивает Freemium и прототип без авторизации/квот и указывает пороги 1100, 820 и 620 пикс. в app/app.css#L430-L456.",
+        "id": "CODE-11",
+        "resolved": true
+      },
+      {
+        "evidence": "Закрыто через FIN-R2-01: в tests/test_finance.py#L59-L92 добавлена явная проверка формул <f> и кэша <v> листа TAM_SAM_SOM (включая B4=Monthly_PnL_12M!C14 и C4=Monthly_PnL_12M!H14), Assumptions, Monthly_PnL_12M и Sensitivity.",
+        "id": "FIN-02",
+        "resolved": true
+      },
+      {
+        "evidence": "Частично: роль Р. Л. Муртазина унифицирована (AI/NLP), фиктивные имена остались в Holdit_Practice_15_16_Legal_Report.md#L192-L199, подтверждения согласования состава 4 человек и кода других участников в git-истории (1 автор: Александр/sloobman) по-прежнему нет (перенесено в R2-02).",
+        "id": "F-01",
+        "resolved": false
+      },
+      {
+        "evidence": "В tests/ добавлен постоянный скрипт tests/e2e_browser.py (3/3 OK в Chrome 134, 11,870 с), а tests/test_finance.py проверяет формулы <f> и кэш <v>. Частичные пробелы покрытия внутри e2e_browser.py зафиксированы в R3-CODE-02.",
+        "id": "F-05",
+        "resolved": true
+      },
+      {
+        "evidence": "Англицизмы «лендинг»/«Reader View» и прямые кавычки `\"HoldIt\"` удалены из coursework_master.md, аббревиатуры расшифрованы, подписи на английском оформлены в \"...\" (L324). Остаточный «Reader View» в regression_plan.md#L41 учтён в R3-CODE-04.",
+        "id": "NC-06",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md удалены жирные заголовки списков в 2.3 и 3.3, удалён штамп «Следует чётко разграничить», добавлены короткие предложения в 3.3 (L470, L474) и Заключении (L486).",
+        "id": "NC-07",
+        "resolved": true
+      },
+      {
+        "evidence": "app/db.js#L137-L160 добавляет removeQueueItemsForArticle() и фильтрацию pendingDeleteIds; app/app.js#L472-L484 очищает очередь при удалении локальной статьи и ставит delete_article при сбоях; app/app.js#L268-L279 удаляет осиротевшие add_highlight; подтверждено тестом tests/e2e_browser.py#L463-L517.",
+        "id": "R2-CODE-01",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L387 уточняет пять обработчиков событий и роль chrome.alarms/onStartup/FLUSH_QUEUE в MV3; extension/background.js#L64-L80 возвращает true и вызывает sendResponse({ ok }) в finally; extension/popup.js#L48-L50 считывает chrome.runtime?.lastError.",
+        "id": "R2-CODE-02",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/diagrams/architecture.dot#L11-L12,L28 и sequence.dot#L86 переведены на «Веб-витрина» и «режим чистого чтения», обновлены триггеры ext_bg и пересобраны PNG; в coursework_master.md удалено слово «лендинг»; в docs/testing/traceability_matrix.md#L16 добавлен T-07 в строку NFR-05.",
+        "id": "R2-CODE-03",
+        "resolved": true
+      },
+      {
+        "evidence": "app/app.js#L528-L547 оборачивает seedDemo в try/catch с setFeedback(..., true); tests/test_api.py записывает API-07..API-09 в docs/testing/api_protocol.json; в coursework_master.md#L554 оговорено динамическое формирование created_at/updated_at.",
+        "id": "R2-CODE-04",
+        "resolved": true
+      },
+      {
+        "evidence": "tests/test_finance.py#L34-L93 проверяет XML-теги <f> и кэш <v> для Assumptions, TAM_SAM_SOM (включая B4 и C4), Monthly_PnL_12M (C14..Q14) и Sensitivity (B2, B3, B6, B7); прогон test_finance.py 2/2 OK.",
+        "id": "FIN-R2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L131 прямо оговаривает, что Holdit_Practice_15_16_Legal_Report.md и Holdit_International_Expansion_Report.md относятся к прежней перспективной международной концепции и не применяются к базовой модели РФ-запуска.",
+        "id": "FIN-R2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L146,L235 и finance/generate_model.py#L253 уточняют ставку 2,8 % как допущение/сниженный тариф и раскрывают влияние базового тарифа 3,5 %, чеков 54-ФЗ и НДС на комиссию.",
+        "id": "FIN-R2-03",
+        "resolved": true
+      },
+      {
+        "evidence": "finance/generate_model.py#L417-L520 переводит матрицы чувствительности на формулы по вспомогательным строкам 36–275; в coursework_master.md#L135,L516,L518 уточнены URL [13] и [14] и отмечены экспертные допущения 22 % и 12 % в SAM.",
+        "id": "FIN-R2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "finance/generate_model.py#L283-L287 синхронизирует лист Competitors с таблицей 1.1 coursework_master.md#L114-L116 (10 ИИ-сводок, Premium, от €11/год, разделение локального поиска IndexedDB и серверного).",
+        "id": "FIN-R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "finance/generate_model.py#L265,L271-L275 записывает точное кэшированное значение 209.088 в Assumptions!B15 и добавляет отдельный столбец «Платящая аудитория (Pro), чел.» на листе TAM_SAM_SOM.",
+        "id": "FIN-R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "Исправлены институт (L15), кавычки «HoldIt» (L20), согласованность темы (L20, L36) и нумерация СОДЕРЖАНИЕ (L48-L67), однако обязательные реквизиты бланка (группа, ФИО руководителя, даты в L23-L26, L42-L44) остаются незаполненными заглушками.",
+        "id": "R2-01",
+        "resolved": false
+      },
+      {
+        "evidence": "В git shortlog -sne HEAD по-прежнему один автор (17 Александр, 9 sloobman), отсутствуют проверяемые артефакты остальных участников команды и скан/подпись согласования состава 4 человек, а в Holdit_Practice_15_16_Legal_Report.md#L192-L199 сохранились вымышленные ФИО (Иванов, Петров, Смирнов, Кузнецова).",
+        "id": "R2-02",
+        "resolved": false
+      },
+      {
+        "evidence": "Создан постоянный скрипт tests/e2e_browser.py (3/3 OK в Chrome 134, включая MV3 service worker), однако requirements.txt (httpx) по-прежнему отсутствует, а README.md#L1-L17 не обновлён и содержит устаревшие сведения о mailto: и курсоре.",
+        "id": "R2-03",
+        "resolved": false
+      },
+      {
+        "evidence": "tests/test_finance.py#L59-L92 теперь проверяет формулы <f> и кэш <v> ячеек TAM_SAM_SOM!B4, C4, Assumptions!B15, Monthly_PnL_12M и Sensitivity.",
+        "id": "R2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/diagrams/architecture.dot, er_schema.dot, sequence.dot и их .png (1708x1432, 1465x1621, 2279x1487) обновлены: устранены «лендинг»/«Reader View», добавлены триггеры background.js, пометки «(после синхронизации)» в er_schema и шаги возврата через W/S в sequence.dot.",
+        "id": "R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "Удалены «лендинга», «и регресс» (заменено на «регрессионным тестированием» в L548) и списки с жирными заголовками в 2.3/3.3; добавлены короткие предложения (5–9 слов) в 3.3 (L470, L474) и Заключение (L486); в [13]–[14] указаны конкретные URL.",
+        "id": "R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "В СОДЕРЖАНИЕ (L48-L67) убрана двойная нумерация списка, на титульном листе (L20) используются кавычки «HoldIt».",
+        "id": "NC2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "Блоки 2.3 (L314-L316) и 3.3 (L470-L474) переведены в связную прозу; списки L79-L83 и L309-L312 оформлены без разрывающих пустых строк.",
+        "id": "NC2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "Удалены списки с жирными мини-заголовками и штамп «Следует чётко разграничить»; добавлены короткие фразы в 3.3 (L470, L474) и Заключении (L486).",
+        "id": "NC2-03",
+        "resolved": true
+      },
+      {
+        "evidence": "Английские подписи интерфейса переведены в кавычки \"...\" (L324), расшифрованы AI/NLP, № 152-ФЗ (перенесён в L117 после упоминания), НК РФ, S3, VPS, ARIA, CDP, CRUD, XSS; жаргонизмы «пинга», «битые данные», «Наезд», «headless Chrome» удалены.",
+        "id": "NC2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "Поставлены неразрывные пробелы (30\\u00a0дней на L114), заголовки таблицы 1.3 (L215) приведены к единственному числу и «Операционный результат», «в т. ч.» в таблице Б.1 не используется.",
+        "id": "NC2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В [7], [13], [14] указаны конкретные URL (doc.wallabag.org, rosstat.gov.ru/folder/13397, digital.gov.ru/ru/activity/directions/); рисунки 2.1–2.3 и 3.1–3.4 снабжены Markdown-ссылками на .png.",
+        "id": "NC2-06",
+        "resolved": true
+      }
+    ]
+  },
+  {
+    "auditor": "Независимый проверяющий преподаватель РТУ МИРЭА (Рынок, конкуренты, TAM/SAM/SOM и финансовая модель «HoldIt») — Раунд 3",
+    "findings": [
+      {
+        "id": "FIN-R3-01",
+        "issue": "Внутреннее противоречие в авторстве финансовой модели и незакрытые расхождения состава команды: в docs/coursework/coursework_master.md#L37 (Задание, п. 2) указано, что «финансовая модель и локальный стенд API авторства А. Д. Михлеева», тогда как во Введении (#L75) и разделе 1.3 (#L127) экономическая модель и финансовые расчёты отнесены к зоне ответственности Д. А. Волкова. Кроме того, в Holdit_Practice_15_16_Legal_Report.md#L192-L199,L218-L221 по-прежнему фигурируют вымышленные ФИО сооснователей («Иванов», «Петров», «Смирнов», «Кузнецова»), в git shortlog -sne HEAD присутствует только один автор («Александр» / sloobman, 26 коммитов), отсутствуют проверяемые артефакты Дербенева/Муртазина/Волкова и документальное согласование состава из 4 участников.",
+        "location": "docs/coursework/coursework_master.md#L37,L75,L127; Holdit_Practice_15_16_Legal_Report.md#L192-L199,L218-L221; git log",
+        "required_fix": "Устранить противоречие между #L37 и #L75,#L127 (уточнить вклад Д. А. Волкова в экономические допущения и вклад А. Д. Михлеева в реализацию таблицы/скрипта либо привести к единой формулировке), заменить вымышленные ФИО в Holdit_Practice_15_16_Legal_Report.md на реальный состав команды № 7, приложить проверяемые ссылки на код/материалы остальных участников и зафиксировать согласование состава из 4 человек руководителем.",
+        "severity": "major"
+      },
+      {
+        "id": "FIN-R3-02",
+        "issue": "Отсутствие количественного расчёта для базовой ставки эквайринга ЮKassa 3,5 % и платы за чеки 54-ФЗ: хотя в docs/coursework/coursework_master.md#L146,L235,L482 и finance/generate_model.py#L253 ставка k_э = 2,8 % переклассифицирована в допущение и упомянуто, что на малом обороте базовая ставка равна 3,5 % (плюс расходы на чеки 54-ФЗ и НДС на комиссию), сама модель (generate_model.py, Monthly_PnL_12M, Sensitivity) продолжает считать весь базовый P&L и точку безубыточности при 2,8 % (при среднем обороте ~36,1 тыс. руб./мес.) и не приводит числового сдвига m_u и N_be для сценария 3,5 % + чеки.",
+        "location": "docs/coursework/coursework_master.md#L146,L235,L482; finance/generate_model.py#L91,L253",
+        "required_fix": "Добавить в текст раздела 1.4 и (или) на лист Sensitivity количественную оценку сценария с базовой ставкой 3,5 % и стоимостью фискализации чеков 54-ФЗ (в частности, снижение m_u с 209,09 до 207,35 руб./мес. и рост N_be со 161 до 163 подписчиков уже при росте ставки до 3,5 % без учёта платы за чек) либо перевести базовый сценарий на ставку 3,5 %.",
+        "severity": "minor"
+      },
+      {
+        "id": "FIN-R3-03",
+        "issue": "Недостаточная конкретность ссылок для оценки TAM и расхождение формулировок «ИКТ / ИТ и аналитика»: в списке источников [13] (https://rosstat.gov.ru/folder/13397) и [14] (https://digital.gov.ru/ru/activity/directions/) указаны общие разделы порталов вместо конкретных статистических сборников или отчётов с цифрами 4,3 млн студентов и 1,1 млн занятых. При этом на листе TAM_SAM_SOM!F2 указано «Росстат / Минцифры / Минобрнауки РФ», хотя Минобрнауки отсутствует в списке литературы [1]–[19], а в coursework_master.md#L135 показатель 1,1 млн описан как занятые «в секторе информационных технологий и аналитики», тогда как в TAM_SAM_SOM!E2 (generate_model.py#L272) речь идёт обо всём ИКТ-секторе.",
+        "location": "docs/coursework/coursework_master.md#L135,L516-L518; finance/generate_model.py#L272",
+        "required_fix": "Указать в [13]–[14] прямые URL конкретных статистических сборников/публикаций (или перенести ссылку на Минобрнауки в список источников), а также унифицировать формулировку сегмента 1,1 млн в тексте и на листе TAM_SAM_SOM.",
+        "severity": "minor"
+      },
+      {
+        "id": "FIN-R3-04",
+        "issue": "Неполный охват формул листа Sensitivity в tests/test_finance.py и мелкая неточность валютного пересчёта на листе Assumptions: 1) test_xlsx_structure_and_formulas проверяет формулы <f> и кэш <v> в Sensitivity!B2,B3,B6,B7, но не проверяет Sensitivity!B4,B5, сами матрицы C10:E25 и B28:E31 и вспомогательные строки 36–275; 2) в Assumptions!E2 (finance/generate_model.py#L252) пересчёт тарифа Instapaper ($5.99 по курсу 90–95 руб./долл.) указан как «≈ 550–570 руб.», хотя 5,99 × 90 = 539,10 руб. (корректный округлённый диапазон — 540–570 руб.).",
+        "location": "tests/test_finance.py#L87-L93; finance/generate_model.py#L252,L465-L519",
+        "required_fix": "Дополнить test_xlsx_structure_and_formulas проверкой формул матриц чувствительности (Sensitivity!C10:E25, B28:E31) и ячеек B4, B5; поправить нижнюю границу пересчёта Instapaper в Assumptions!E2 на «≈ 540–570 руб.».",
+        "severity": "minor"
+      },
+      {
+        "id": "FIN-R3-05",
+        "issue": "Незаполненные реквизиты бланков курсового проекта и необновлённые инструкции/зависимости: на титульном листе и листе задания (docs/coursework/coursework_master.md#L23-L26,L42-L44) остаются заглушки учебной группы, ФИО/должности руководителя и дат; в репозитории по-прежнему отсутствует файл зависимостей (requirements.txt для httpx), а README.md#L1-L17 описывает только устаревший лендинг с mailto: без инструкций запуска api/server.py, app/, extension/, finance/generate_model.py и tests/.",
+        "location": "docs/coursework/coursework_master.md#L23-L26,L42-L44,L472; README.md#L1-L17",
+        "required_fix": "Заполнить группу, ФИО/звание руководителя и даты перед подачей бланков на подпись, добавить requirements.txt с зависимостью httpx и обновить README.md актуальной инструкцией развёртывания и запуска тестов.",
+        "severity": "minor"
+      }
+    ],
+    "previous_items_status": [
+      {
+        "evidence": "tests/test_finance.py#L59-L70 явно проверяет формулы и кэшированные значения TAM_SAM_SOM!B4 (=Monthly_PnL_12M!C14) и C4 (=Monthly_PnL_12M!H14).",
+        "id": "FIN-02",
+        "resolved": true
+      },
+      {
+        "evidence": "docs/coursework/coursework_master.md#L131 разграничил ранние отчёты команды, однако Holdit_Practice_15_16_Legal_Report.md#L192-L199,L218-L221 по-прежнему содержит вымышленные ФИО («Иванов», «Петров», «Смирнов», «Кузнецова»), в git shortlog -sne HEAD остаётся 1 автор (26 коммитов), нет подтверждения согласования команды из 4 человек и артефактов других участников, а coursework_master.md#L37 противоречит #L75,#L127 в авторстве финмодели.",
+        "id": "F-01",
+        "resolved": false
+      },
+      {
+        "evidence": "В каталог tests/ добавлен постоянный воспроизводимый E2E-скрипт tests/e2e_browser.py (3 тестовых метода, включая проверку распакованного MV3-воркера Chrome), а tests/test_finance.py теперь проверяет теги формул <f> и кэш <v> в .xlsx.",
+        "id": "F-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/coursework/coursework_master.md исправлены кавычки на титульном листе (#L20), английские подписи оформлены в \"...\" (#L324), «лендинг» заменён на «веб-витрины» (#L426), «и регресс» заменён на «и регрессионным тестированием» (#L548), даны расшифровки аббревиатур при первом упоминании (#L75,L117,L147-L152,L257,L264,L424,L443).",
+        "id": "NC-06",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/coursework/coursework_master.md удалены списки с жирными мини-заголовками в 2.3 и 3.3 (#L314-L316,L470-L474), убран штамп «Следует чётко разграничить», добавлены короткие предложения длиной 5–9 слов в разделах 1.2 (4 шт.), 1.4 (15 шт.), 3.3 (4 шт.) и ЗАКЛЮЧЕНИЕ (7 шт.).",
+        "id": "NC-07",
+        "resolved": true
+      },
+      {
+        "evidence": "В app/db.js#L137-L160 добавлена removeQueueItemsForArticle(), в app/app.js#L469-L487 очищаются задачи create_article и add_highlight при удалении и ставятся delete_article при сбое сети/5xx, в app/app.js#L269-L279 удаляются осиротевшие add_highlight; сценарий добавлен в docs/testing/regression_plan.md#L42 и tests/e2e_browser.py.",
+        "id": "R2-CODE-01",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/coursework/coursework_master.md#L387 исправлено число событий на пять с пояснением роли chrome.alarms в MV3; в extension/background.js#L64-L80 обработчик onMessage возвращает true и вызывает sendResponse({ ok }) в блоке finally.",
+        "id": "R2-CODE-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/diagrams/architecture.dot#L11-L12,L28 и sequence.dot#L86 унифицированы «Веб-витрина» и «режим чистого чтения», обновлены триггеры ext_bg и пересобраны PNG; в coursework_master.md#L426 заменено на «веб-витрины»; в docs/testing/traceability_matrix.md#L16 в строку NFR-05 добавлен T-07.",
+        "id": "R2-CODE-03",
+        "resolved": true
+      },
+      {
+        "evidence": "В app/app.js#L528-L547 обработчик seedDemo обёрнут в try/catch с вызовом setFeedback; в coursework_master.md#L554 указано динамическое формирование created_at/updated_at, а tests/test_api.py и docs/testing/api_protocol.json фиксируют API-01..API-09 включая PATCH/DELETE/400.",
+        "id": "R2-CODE-04",
+        "resolved": true
+      },
+      {
+        "evidence": "В tests/test_finance.py#L54-L93 добавлена проверка тегов формул <f> и кэша <v> для Assumptions!B9,B15, TAM_SAM_SOM!C2,B3,D3,C3,B4,C4,D4,B5,D5, Monthly_PnL_12M!C14..Q14 и Sensitivity!B2,B3,B6,B7 (2/2 OK за 0,014 с).",
+        "id": "FIN-R2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/coursework/coursework_master.md#L131 явно разграничены ранние учебные отчёты команды (Holdit_Practice_15_16_Legal_Report.md и Holdit_International_Expansion_Report.md: $3.99/мес., Full-time, B2B, Lifetime Deal) и базовая модель РФ-запуска в разделах 1.2–1.4.",
+        "id": "FIN-R2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md#L146,L235,L482 и finance/generate_model.py#L253 ставка 2,8 % переведена в статус «Допущение» с оговоркой про базовый тариф 3,5 %, оплату чеков 54-ФЗ и НДС; однако количественный расчёт/сценарий чувствительности для 3,5 % + чеки 54-ФЗ в модели и тексте так и не добавлен (вынесено в FIN-R3-02).",
+        "id": "FIN-R2-03",
+        "resolved": false
+      },
+      {
+        "evidence": "В finance/generate_model.py#L417-L519 матрицы Sensitivity переведены на живые формулы Excel через вспомогательные строки 36–275, а коэффициенты 22 % и 12 % в SAM помечены как экспертные допущения (#L135); однако ссылки [13]–[14] (#L516-L518) всё ещё ведут на общие разделы сайтов без конкретных статистических публикаций (вынесено в FIN-R3-03).",
+        "id": "FIN-R2-04",
+        "resolved": false
+      },
+      {
+        "evidence": "На листе Competitors (finance/generate_model.py#L283,L286) для Instapaper добавлен лимит «10 ИИ-сводок/мес.» и указан тариф «Premium», для Wallabag указано «от €11/год на wallabag.it», а в таблице 1.1 (#L116) разделены бесплатный локальный поиск в IndexedDB и серверный поиск в тарифе Pro.",
+        "id": "FIN-R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В finance/generate_model.py#L265,L396 в XML-кэш Assumptions!B15 и Sensitivity!B6 записывается точное значение 209.088 с форматом 0.00, а на листе TAM_SAM_SOM (#L271-L275) добавлен отдельный столбец D «Платящая аудитория (Pro), чел.» (5 400 000 / 142 560 / 387 / 300).",
+        "id": "FIN-R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "Исправлены наименование института (#L15), кавычки «HoldIt» (#L20) и двойная нумерация в СОДЕРЖАНИЕ (#L48-L67), однако на титульном листе и бланке задания (#L23-L26,L42-L44) по-прежнему не заполнены учебная группа, ФИО/звание руководителя и даты.",
+        "id": "R2-01",
+        "resolved": false
+      },
+      {
+        "evidence": "Holdit_Practice_15_16_Legal_Report.md#L192-L199,L218-L221 по-прежнему содержит вымышленные ФИО сооснователей, git shortlog -sne HEAD фиксирует только одного автора, нет документа согласования команды из 4 человек и артефактов других участников, а coursework_master.md#L37 противоречит #L75,#L127 по авторству финансовой модели.",
+        "id": "R2-02",
+        "resolved": false
+      },
+      {
+        "evidence": "Добавлен постоянный E2E-скрипт tests/e2e_browser.py (включая проверку распакованного MV3-воркера), но в репозитории всё ещё отсутствует requirements.txt (для httpx) и не обновлён устаревший README.md#L1-L17 (подтверждается в coursework_master.md#L472).",
+        "id": "R2-03",
+        "resolved": false
+      },
+      {
+        "evidence": "В tests/test_finance.py#L54-L93 добавлены проверки формул <f> и кэша <v> для TAM_SAM_SOM!B4, C4 и ключевых ячеек остальных листов (2/2 OK).",
+        "id": "R2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/diagrams/architecture.dot, er_schema.dot и sequence.dot обновлены подписи триггеров background.js, заменены «лендинг» и «Reader View», уточнены стрелки 4б/4в и 8а–8в в sequence.dot и пометки «после синхронизации» / updated_at в er_schema.dot; PNG пересобраны.",
+        "id": "R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md устранены «лендинга» (#L426), «и регресс» (#L548), списки с жирными мини-заголовками в 2.3/3.3 и добавлены короткие предложения 5–9 слов в 3.3 и ЗАКЛЮЧЕНИЕ; недостаточная конкретность [13]–[14] отражена в FIN-R3-03.",
+        "id": "R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "Двойная нумерация в СОДЕРЖАНИЕ (#L48-L67) и прямые кавычки в заголовке темы (#L20) устранены; незаполненные заглушки бланка (#L23-L26,L42-L44) вынесены в R2-01 / FIN-R3-05.",
+        "id": "NC2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "Перечисления в docs/coursework/coursework_master.md#L79-L83,L309-L316 и проза в #L314-L316,L470-L474 приведены к требованиям оформления без разрывов списков и жирных мини-заголовков.",
+        "id": "NC2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В разделах 1.2, 1.4, 3.3 и ЗАКЛЮЧЕНИЕ появились короткие предложения 5–9 слов, удалены списки с жирными заголовками и шаблон «Следует чётко разграничить».",
+        "id": "NC2-03",
+        "resolved": true
+      },
+      {
+        "evidence": "Англицизмы и жаргонизмы устранены («веб-витрины», «безголовый браузер», «начальная загрузка»), английские подписи оформлены в \"...\" (#L324), аббревиатуры API, AI/NLP, № 152-ФЗ, НК РФ, S3, VPS, ARIA, XSS, CDP, CRUD расшифрованы.",
+        "id": "NC2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "Расставлены неразрывные пробелы в памятке (#L3-L4), в «30 дней» (#L114), датах, исправлены заголовки таблицы 1.3 (#L215: единственное число, «Операционный результат») и «в том числе» (#L606).",
+        "id": "NC2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В docs/coursework/coursework_master.md вставлены Markdown-изображения рисунков (#L275,L287,L295,L326,L377,L389,L447) и уточнён URL [7] (https://doc.wallabag.org/); общие URL в [13]–[14] сохраняются и вынесены в FIN-R3-03.",
+        "id": "NC2-06",
+        "resolved": true
+      }
+    ]
+  },
+  {
+    "auditor": "Независимый проверяющий преподаватель РТУ МИРЭА (Методичка 2026, требования, схемы и роли команды) — Раунд 3",
+    "findings": [
+      {
+        "id": "R3-01",
+        "issue": "Не полностью закрыто замечание R2-01: на титульном листе и листе задания в docs/coursework/coursework_master.md сохранены незаполненные заглушки ([указать при оформлении бланка], [Ф.И.О., должность, звание, учёная степень], [Ф.И.О. руководителя], пустые даты «___» ___________ 2026 г.). Формулировка темы в п. 1 задания (L36) расширена пояснением и не совпадает дословно с темой на титульном листе (L20), а в титульном блоке отсутствуют строки оценки и комментария преподавателя из официального шаблона кафедры.",
+        "location": "docs/coursework/coursework_master.md:20-26, 36, 42-44; Методички/Шаблоны КРКП Листы задания, титульный лист и отзыва(Стартап в ИТ).docx",
+        "required_fix": "Заполнить учебную группу, ФИО/должность/звание/степень руководителя и даты выдачи/срока защиты на титульном листе и листе задания (или оформить официальные бланки кафедры без заглушек), согласовать дословную формулировку темы на титульном листе и в п. 1 задания.",
+        "severity": "major"
+      },
+      {
+        "id": "R3-02",
+        "issue": "Не закрыто замечание R2-02 (F-01): в Holdit_Practice_15_16_Legal_Report.md (в проекте Партнёрского соглашения и таблице долей/подписей) по-прежнему фигурируют вымышленные сооснователи Иванов А. С., Петров Д. И., Смирнов М. А. и Кузнецова Е. Р. вместо реальной команды (Волков Д. А., Дербенев Л. В., Михлеев А. Д., Муртазин Р. Л.). В репозитории все 26 коммитов по git log принадлежат одному автору (Александр / sloobman), в coursework_master.md:37 отсутствуют проверяемые ссылки на внешние репозитории/модули серверной части (Дербенев Л. В.) и AI/NLP (Муртазин Р. Л.), а также не приложено подписанное согласование с руководителем расширенного состава из 4 участников при норме п. 1.3 МУ 2026 «как правило, не более трёх обучающихся».",
+        "location": "Holdit_Practice_15_16_Legal_Report.md:192-199, 218-221, 305-308; docs/coursework/coursework_master.md:37, 127, 474; git log",
+        "required_fix": "Заменить вымышленные ФИО в Holdit_Practice_15_16_Legal_Report.md на реальный состав команды № 7, указать в записке проверяемые ссылки на репозитории/артефакты других участников команды (помимо упоминания Дербенева Л. В. в «Политика конфиденциальности.pdf» и слайда команды в Holdit_Presentation.pdf) и приложить документальное подтверждение согласования состава из 4 человек с руководителем на бланке задания.",
+        "severity": "major"
+      },
+      {
+        "id": "R3-03",
+        "issue": "Не полностью закрыто замечание R2-03: 1) корневой README.md (L1-17) не обновлён — по-прежнему описывает только статический лендинг для GitHub Pages с устаревшим упоминанием mailto: и курсора без инструкций запуска api/server.py, app/, extension/ и tests/; 2) в корне репозитория отсутствует файл зависимостей requirements.txt с пакетом httpx (оба пропуска признаны в coursework_master.md:472, что нарушает требования п. 3.3 МУ 2026 к составу репозитория); 3) в добавленном скрипте tests/e2e_browser.py часть заявленных в Таблице 3.1 (L432-441) и regression_plan.md (L33, L41, L44) проверок не выполняется по существу: T-03 (L313-325) проверяет только ARIA-атрибуты вкладок в app/index.html, не имитируя нажатие Tab и не проверяя контур :focus-visible (#ff6b4a) на витрине, в библиотеке и клиппере; T-04 (L288-296) проверяет только matchMedia, не проверяя CSS-сброс transition/transform; T-11 (L384-409) не нажимает кнопку #export-md, а вызывает buildMarkdownExport() напрямую на фиктивных данных; cls.console_errors (L230) объявлен, но не собирается и не проверяется.",
+        "location": "README.md:1-17; requirements.txt (отсутствует); docs/coursework/coursework_master.md:432-441, 472; tests/e2e_browser.py:230, 288-296, 313-325, 384-409",
+        "required_fix": "Обновить README.md актуальной инструкцией запуска api/server.py, веб-библиотеки app/, расширения extension/ и тестов, добавить requirements.txt с зависимостью httpx, а в tests/e2e_browser.py дополнить реальную проверку Tab/:focus-visible (#ff6b4a) на всех трёх интерфейсах (T-03), проверку вычисленных стилей при prefers-reduced-motion (T-04), клик по #export-md (T-11) и сбор/ассерт console_errors.",
+        "severity": "major"
+      },
+      {
+        "id": "R3-04",
+        "issue": "Неверные относительные ссылки на файл финансовой модели в docs/coursework/coursework_master.md: указан путь (finance/holdit_financial_model.xlsx), который относительно каталога docs/coursework/ ведёт на несуществующий файл docs/coursework/finance/holdit_financial_model.xlsx (тогда как диаграммы и скриншоты корректно указаны через ../).",
+        "location": "docs/coursework/coursework_master.md:135, 233, 482",
+        "required_fix": "Заменить ссылки (finance/holdit_financial_model.xlsx) на корректный относительный путь (../../finance/holdit_financial_model.xlsx).",
+        "severity": "minor"
+      },
+      {
+        "id": "R3-05",
+        "issue": "Мелкие несоответствия между запиской, скриншотом и схемами: 1) в подписи рисунка 3.2 (coursework_master.md:379) приведён фрагмент «2 из 3 • 0,30 мс», тогда как на самом снимке docs/testing/screenshots/webapp_reader_desktop.png отображается «2 из 3 • 0.30 мс»; 2) в диаграмме docs/diagrams/er_schema.dot (L51-70) для таблицы articles (IndexedDB) пропущено поле highlights_count, фактически сохраняемое в app/db.js:106; на sequence.dot:94 повторная доставка из фонового сервис-воркера background.js отображена стрелкой от участника «Клиппер» без отдельной линии жизни воркера.",
+        "location": "docs/coursework/coursework_master.md:379; docs/testing/screenshots/webapp_reader_desktop.png; docs/diagrams/er_schema.dot:51-70; docs/diagrams/sequence.dot:94",
+        "required_fix": "Привести подпись рисунка 3.2 в точное соответствие с текстом интерфейса на снимке (или унифицировать разделитель в app/app.js) и при следующей пересборке диаграмм добавить highlights_count в таблицу articles (IndexedDB) на er_schema.dot.",
+        "severity": "minor"
+      }
+    ],
+    "previous_items_status": [
+      {
+        "evidence": "В tests/test_finance.py:34-93 добавлена проверка XML-формул <f> и кэшированных значений <v> на листах Assumptions, TAM_SAM_SOM (включая B4=Monthly_PnL_12M!C14 и C4=Monthly_PnL_12M!H14), Monthly_PnL_12M и Sensitivity; тест проходит (2/2 OK).",
+        "id": "FIN-02",
+        "resolved": true
+      },
+      {
+        "evidence": "Не закрыто: несмотря на уточнение в coursework_master.md:37, 127, 474, все 26 коммитов в git log принадлежат одному автору, в репозитории нет ссылок на код модулей Дербенева/Муртазина, нет подписанного согласования состава из 4 человек, а в Holdit_Practice_15_16_Legal_Report.md:192-199 сохранены вымышленные ФИО. Перенесено в R3-02.",
+        "id": "F-01",
+        "resolved": false
+      },
+      {
+        "evidence": "Постоянный воспроизводимый E2E-скрипт tests/e2e_browser.py создан и проходит 3/3 (10,464 с) в headless Chrome 134, включая проверку распакованного MV3 Service Worker extension/background.js, а test_finance.py проверяет формулы Excel. (Частные пробелы покрытия T-03/T-04/T-11 и отсутствие README/requirements.txt вынесены в R3-03.)",
+        "id": "F-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md расшифрованы ARIA (L264), 152-ФЗ (L117, L129), REST API (L82), AI/NLP (L75), CDP (L424), CRUD (L443); «лендинг» заменён на «веб-витрина» (L426), «и регресс» на «регрессионным тестированием» (L548), «\"HoldIt\"» на L20 заменено на «HoldIt»; английские подписи на L324/L457 переведены на \"...\" согласно NC2-04.",
+        "id": "NC-06",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md списки с жирными заголовками в 2.3 и 3.3 заменены связной прозой (L314-316, L470-474), добавлены короткие предложения 5-9 слов в 1.2 (4 шт.), 1.4 (15 шт.), 3.3 (4 шт.) и Заключение (7 шт.), убраны штампы «Следует чётко разграничить» и «Во-первых/Во-вторых».",
+        "id": "NC-07",
+        "resolved": true
+      },
+      {
+        "evidence": "В app/db.js:59-66, 137-160 добавлены removeQueueItemsForArticle() и фильтрация pendingDeleteIds; в app/app.js:268-279, 472-484 удаляются очереди при удалении несинхронизированной статьи, ошибки сети/5xx при DELETE ставятся в очередь, осиротевшие add_highlight очищаются. Кейс проверен в tests/e2e_browser.py (test_02) и описан в regression_plan.md:42.",
+        "id": "R2-CODE-01",
+        "resolved": true
+      },
+      {
+        "evidence": "В extension/background.js:64-80 слушатель onMessage возвращает true и вызывает sendResponse({ ok }) в finally; в coursework_master.md:387 число событий уточнено на пять с пояснением роли chrome.alarms, onStartup и FLUSH_QUEUE в MV3.",
+        "id": "R2-CODE-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В architecture.dot:11-12, 28 и sequence.dot:86 термины заменены на «Веб-витрина» и «режим чистого чтения», обновлены триггеры ext_bg и пересобраны PNG; «лендинга» в coursework_master.md:426 заменено на «веб-витрины»; T-07 добавлен в строку NFR-05 в docs/testing/traceability_matrix.md:16.",
+        "id": "R2-CODE-03",
+        "resolved": true
+      },
+      {
+        "evidence": "В app/app.js:528-547 вызовы saveArticleRecord() в seedDemo обёрнуты в try/catch с setFeedback(..., true); в tests/test_api.py добавлена запись API-07..API-09 в api_protocol.json; в coursework_master.md:554 указано динамическое формирование created_at/updated_at.",
+        "id": "R2-CODE-04",
+        "resolved": true
+      },
+      {
+        "evidence": "В tests/test_finance.py:34-93 реализована проверка тегов <f> и кэша <v> на всех расчётных листах Excel (2/2 OK).",
+        "id": "FIN-R2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md:131 добавлено явное разграничение между базовым прототипом/моделью РФ-запуска и прежними учебными отчётами команды (Holdit_Practice_15_16_Legal_Report.md и Holdit_International_Expansion_Report.md).",
+        "id": "FIN-R2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md:146, 235, 482 и finance/generate_model.py:253 ставка эквайринга 2,8 % обозначена как допущение сниженного тарифа с указанием, что при базовом тарифе 3,5 %, оплате онлайн-чеков 54-ФЗ и НДС на комиссию издержки выше и порог безубыточности сдвигается вверх.",
+        "id": "FIN-R2-03",
+        "resolved": true
+      },
+      {
+        "evidence": "В finance/generate_model.py:417-520 матрицы чувствительности переведены на формульный расчёт по строкам 36-275, разница 0,01 руб. объяснена в coursework_master.md:233, коэффициенты SAM (22 % и 12 %) помечены как экспертные допущения (L135), ссылки [13] и [14] уточнены до разделов Росстата (/folder/13397) и Минцифры (/ru/activity/directions/).",
+        "id": "FIN-R2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "В finance/generate_model.py:283, 286 на листе Competitors указаны лимит 5 заметок и 10 ИИ-сводок/мес., тариф Premium и цена от €11/год на wallabag.it; в таблице 1.1 (L116) разделены бесплатный локальный поиск в IndexedDB и платный серверный поиск Pro.",
+        "id": "FIN-R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В finance/generate_model.py:265, 271-275 на листе Assumptions!B15 сохранено точное значение unit_margin_exact (209.088...), а на листе TAM_SAM_SOM выделен отдельный столбец D «Платящая аудитория (Pro), чел.» (5400000 / 142560 / 387 / 300).",
+        "id": "FIN-R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "Исправлены лишь наименование института (L15), гриф утверждения Юдина А. В. (L33-34), кавычки «HoldIt» (L20) и двойная нумерация в СОДЕРЖАНИЕ (L48-67), но учебная группа, ФИО/степень руководителя и даты в титульном листе и задании (L23-26, L42-44) остались незаполненными заглушками, а тема в L36 не совпадает дословно с L20. Перенесено в R3-01.",
+        "id": "R2-01",
+        "resolved": false
+      },
+      {
+        "evidence": "Вымышленные ФИО в Holdit_Practice_15_16_Legal_Report.md:192-199 не заменены, проверяемых ссылок на код Дербенева/Муртазина и подписанного согласования 4-местной команды с руководителем в репозитории нет. Перенесено в R3-02.",
+        "id": "R2-02",
+        "resolved": false
+      },
+      {
+        "evidence": "Создан постоянный E2E-скрипт tests/e2e_browser.py (3/3 OK) с проверкой MV3 Service Worker extension/background.js, однако корневой README.md (L1-17) не обновлён, файл requirements.txt с httpx отсутствует (признано в coursework_master.md:472), а в e2e_browser.py отсутствуют реальные проверки Tab/:focus-visible (T-03), CSS-сброса при reduced-motion (T-04), клика #export-md (T-11) и сбора console_errors. Перенесено в R3-03.",
+        "id": "R2-03",
+        "resolved": false
+      },
+      {
+        "evidence": "В tests/test_finance.py:54-93 добавлена явная проверка формул <f> и кэша <v> для Assumptions, TAM_SAM_SOM!B4/C4, Monthly_PnL_12M и Sensitivity.",
+        "id": "R2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "Обновлены architecture.dot, er_schema.dot, sequence.dot и перегенерированы PNG: исправлены термины «Веб-витрина» и «режим чистого чтения», триггеры background.js, возврат через W на sequence.dot и пометки «(после синхронизации)» на er_schema.dot. (Мелкие детали вынесены в R3-05.)",
+        "id": "R2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md:426, 548 заменены «лендинга» и «и регресс», убраны списки с жирными заголовками в 2.3 и 3.3, добавлены короткие предложения (5-9 слов) в 3.3 и Заключение, уточнены URL в [13] и [14].",
+        "id": "R2-06",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md:48-67 убрана лишняя Markdown-нумерация 1.-8. в СОДЕРЖАНИЕ, а на титульном листе (L20) кавычки исправлены на «HoldIt».",
+        "id": "NC2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "Блоки L314-316 и L470-474 переведены в связную прозу, из списков L79-83 и L309-312 убраны пустые строки и унифицировано оформление пунктов.",
+        "id": "NC2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "В разделах 1.2, 1.4, 3.3 и Заключении появились короткие предложения (5-9 слов), списки с жирными мини-заголовками удалены, штамп «Следует чётко разграничить» и «Во-первых/Во-вторых» убраны.",
+        "id": "NC2-03",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md расшифрованы AI/NLP, № 152-ФЗ, НК РФ, S3, VPS, ARIA, CDP, CRUD, XSS; жаргонизмы заменены на нейтральные термины; подписи интерфейса на L324 и L457 переведены на кавычки \"...\" согласно требованию NC2-04.",
+        "id": "NC2-04",
+        "resolved": true
+      },
+      {
+        "evidence": "Проставлены неразрывные пробелы \\u00A0 в «30 дней», «2026 г./года/году» и памятке (L3-4); в таблице 1.3 (L215) заголовки приведены к единственному числу и полной форме «Операционный результат»; «в т. ч.» в L606 заменено на «в том числе».",
+        "id": "NC2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "В coursework_master.md уточнены ссылки [7] (doc.wallabag.org), [13] (rosstat.gov.ru/folder/13397), [14] (digital.gov.ru/ru/activity/directions/), а текстовые заглушки рисунков 2.1-2.3 и 3.1-3.4 заменены на Markdown-ссылки вставки изображений ![...](...).",
+        "id": "NC2-06",
+        "resolved": true
+      }
+    ]
+  },
+  {
+    "auditor": "Нормоконтроль РТУ МИРЭА и анти-ИИ проза",
+    "findings": [
+      {
+        "id": "NC3-01",
+        "issue": "Противоречие между прозой и заголовком графы Таблицы 1.3 и отсутствие ссылки в основном тексте на Приложение А: 1) в абзаце L211 перед Таблицей 1.3 прямо указано «столбец притока назван „Новые регистрации (всего)“», тогда как в шапке самой Таблицы 1.3 (L215) графа переименована в единственное число «Новая регистрация (всего)»; 2) во Введении (L87) заявлены «два приложения», однако в основной части работы (L71–L487) имеется ссылка только на приложение Б (L445), а на Приложение А и Таблицу А.1 (L532–L548) нет ни одной ссылки до самого приложения, что нарушает п. 2.10.6 Правил оформления и п. 3 mirea-gdocs-normocontrol/SKILL.md.",
+        "location": "docs/coursework/coursework_master.md#L87, L211, L215, L445, L532-L548",
+        "required_fix": "Привести формулировку в L211 в точное соответствие с шапкой Таблицы 1.3 («Новая регистрация (всего)») и добавить в раздел 3.3 или Заключение явную ссылку на приложение А (таблицу А.1).",
+        "severity": "major"
+      },
+      {
+        "id": "NC3-02",
+        "issue": "На титульном листе и листе задания сохранены незаполненные заглушки обязательных реквизитов из официального бланка (Методички/Шаблоны КРКП Листы задания, титульный лист и отзыва(Стартап в ИТ).docx): не указана учебная группа студента (`[указать при оформлении бланка]`, L23, L44), не указаны Ф.И.О., должность, учёное звание и степень руководителя курсового проекта (`[Ф.И.О., должность, звание, учёная степень]`, L24; `[Ф.И.О. руководителя]`, L43), а также не проставлены даты выдачи, получения и сдачи работы (`«___» ___________ 2026 г.`, L25–L26, L42–L44).",
+        "location": "docs/coursework/coursework_master.md#L23-L26, L42-L44",
+        "required_fix": "Заполнить учебную группу обучающегося, Ф.И.О., должность/звание/учёную степень руководителя и фактические даты выдачи и представления к защите на титульном листе и листе задания (и перенести их в официальные бланки .docx с подписями перед сдачей).",
+        "severity": "major"
+      },
+      {
+        "id": "NC3-03",
+        "issue": "Неустранённые нарушения по расшифровке аббревиатур (п. 3 mirea-gdocs-normocontrol/SKILL.md), профессионализмам (п. 2.5.8 Правил оформления) и записи чисел 1–9 в таблицах: 1) при первом (или вообще при любом) упоминании не расшифрованы сокращения `БД` (L37, L149, L150, L254 — нигде не введено `(далее — БД)`), `РФ` (L38, L117 — до полной формы на L147), `ИИ` (L114 — `10 ИИ-сводок`, тогда как в L75 введено только `AI`), `ИКТ` (L135), `ЦА` (L145 — в Таблице 1.2 вообще без расшифровки), `MIT` (L114) и `API` (L37 — раньше расшифровки в L75), а `№ 152-ФЗ` в Таблице 1.1 (L117) предшествует полному названию закона на L129; 2) в прозе и таблицах сохранены жаргонизмы/неологизмы «Доконверсия» (L154), «ресинхронизации» (L464), «чипов» (L462 в Табл. 3.2 при замене на «плашек» в L324), а в L316 цитируется строка интерфейса `локально (ожидает синк)` из app/app.js#L192; 3) в таблицах 3.1, 3.2 и Б.1 смешиваются цифры и слова для чисел 1–9 без единиц измерения (`4 тестовых метода`, `шесть параллельных POST`, `1 запись создана` в одной ячейке L443; `6 ширин`, `4 снимка`, `3 чипов` в L461–L462; `5 листов XML`, `0 ошибок` в L602–L603 при `ноль ошибок` в L432).",
+        "location": "docs/coursework/coursework_master.md#L37-L38, L114, L117, L135, L145, L149-L150, L154, L254, L316, L443, L461-L464, L602-L603",
+        "required_fix": "Ввести полные расшифровки с `(далее — ...)` при первом упоминании `БД`, `РФ`, `ИИ`, `ИКТ`, `ЦА`, `API`, `MIT` и полное наименование № 152-ФЗ в Таблице 1.1; заменить «Доконверсия», «ресинхронизации» и «чипов» на строгие термины («дополнительная конверсия», «повторная синхронизация», «плашек»); унифицировать запись чисел 1–9 словами в таблицах 3.1, 3.2 и Б.1 (или явно ограничиться единицами измерения).",
+        "severity": "major"
+      },
+      {
+        "id": "NC3-04",
+        "issue": "Остаточные нарушения анти-ИИ стиля (anti-ai-coursework-ru/SKILL.md и russian-ai-tells.md): 1) три серии подряд с одинаковыми перечислительными зачинами — в разделе 1.1 (L99: «Первую образуют... Вторую составляют... Третью группу представляют...»), в 1.4 (L235: «Первое касается... Второе ограничение связано... Третий фактор — ... Четвёртое допущение касается...») и три абзаца подряд в 2.2 (L279–L283: «Первый контур охватывает...», «Второй контур — ...», «Третий контур представлен...»); 2) низкая вариативность ритма и перегруженные абзацы: в разделе 2.1 (L243–L257) нет ни одного короткого предложения 5–9 слов (4 предложения от 12 до 26 слов), в 1.2, 1.3, 3.1 и 3.2 — лишь по 1 короткому предложению, в 3.1 (L375) оставлен абзац-«кирпич» на 168 слов (фразы по 32 и 42 слова), в 3.2 (L387) — предложения длиной 54 и 47 слов, в 1.4 — фразы по 40–46 слов; 3) присутствуют триады и пассивный канцелярит (L243: «начато с фиксации», L271, L470: «подтверждает выполнение», L480: «выполнен анализ предметной области»).",
+        "location": "docs/coursework/coursework_master.md#L99, L135, L137, L233, L235, L243-L257, L271, L279-L283, L375, L387, L470, L480",
+        "required_fix": "Перестроить повторяющиеся зачины «Первый/Второй/Третий» в L99, L235 и L279–L283 с разными субъектами; разбить абзац L375 и сократить предложения длиннее 35 слов в 1.4, 3.1 и 3.2; добавить по 1–2 коротких точных предложения (5–9 слов) в разделы 2.1, 3.1 и 3.2; заменить пассивный канцелярит в L243, L470, L480 на прямые глаголы.",
+        "severity": "major"
+      },
+      {
+        "id": "NC3-05",
+        "issue": "Мелкие нарушения вёрстки, неразрывных пробелов и перечня источников: 1) в alt-подписях изображений (L326, L389, L447) пропущен неразрывный пробел `\\u00A0` перед `пикс.` и вокруг `×`, хотя в видимых подписях под рисунками (L328, L391, L449) он проставлен; 2) во всех 93 многозначных числах с разделителем разрядов (например, `2 190,00`, `1 188 000`, `433 011,00`, `180 000,00` на L115–L235, L482) группы цифр разделены обычным пробелом вместо `\\u00A0`, что допускает разрыв числа при переносе строки; 3) в перечислении L309–L312 в каждом пункте соседствуют маркер `–` и длинное тире `—` (`– свыше 1100 пикс. — левая панель...`); 4) ссылка [14] (L518: `https://digital.gov.ru/ru/activity/directions/`) указывает на общий раздел направлений деятельности Минцифры, а не на конкретный отчёт с цифрой 1,1 млн занятых в ИКТ-секторе.",
+        "location": "docs/coursework/coursework_master.md#L115-L235, L309-L312, L326, L389, L447, L482, L518",
+        "required_fix": "Проставить `\\u00A0` в alt-подписях L326, L389, L447 и в разделителях тысяч многозначных чисел; убрать второе тире `—` в пунктах L309–L312; уточнить источник [14] конкретной статистической публикацией Минцифры или Росстата.",
+        "severity": "minor"
+      }
+    ],
+    "previous_items_status": [
+      {
+        "evidence": "docs/coursework/coursework_master.md#L37, L38, L87, L534 содержат ссылки на [12]; все источники [1]–[19] процитированы в тексте.",
+        "id": "NC-01",
+        "resolved": true
+      },
+      {
+        "evidence": "Листинг 3.1 (L334–L369) дословно совпадает со строками 83–116 script.js; Листинг 3.2 (L397–L418) дословно совпадает со строками 279–298 api/server.py.",
+        "id": "NC-02",
+        "resolved": true
+      },
+      {
+        "evidence": "Повторов «модели модели» нет; электронная книга названа корректно; число тестов уточнено (4/4 в tests/test_api.py и 2/2 в tests/test_finance.py = 6, плюс 3 теста в tests/e2e_browser.py — подтверждено прогонами unittest 6/6 и e2e_browser.py 3/3); сценарии Таблицы 3.1 согласованы с docs/testing/traceability_matrix.md.",
+        "id": "NC-03",
+        "resolved": true
+      },
+      {
+        "evidence": "Блоки «где» под (1.1)–(1.5) (L169–L191, L201–L207) оформлены по одному символу на строку с пояснением индекса t, число 161 вынесено из (1.5) в прозу (L209).",
+        "id": "NC-04",
+        "resolved": true
+      },
+      {
+        "evidence": "В тексте проставлены неразрывные пробелы `\\u00A0` перед единицами и после №, знак минуса `−` в Таблице 1.3, `1280 × 800`, `1100, 820 и 620 пикс.`, «из первой редакции» (L426). Остаточные пропуски в alt-тексте и разрядах чисел вынесены в NC3-05.",
+        "id": "NC-05",
+        "resolved": true
+      },
+      {
+        "evidence": "Английские подписи L324, L457 переведены в `\"...\"`, расшифрованы AI и NLP, REST API, XSS, ARIA, CDP, CRUD, НК РФ, S3, VPS, убраны «лендинга», «пинга», «Наезд», «гонка», headless Chrome; однако остались БД, РФ, ИИ, ИКТ, ЦА, MIT, API (раньше расшифровки), № 152-ФЗ на L117 до L129, а также «Доконверсия» (L154), «ресинхронизации» (L464), «чипов» (L462) и строка `ожидает синк` (L316) — перенесено в NC3-03.",
+        "id": "NC-06",
+        "resolved": false
+      },
+      {
+        "evidence": "Списки с жирными заголовками и «Следует чётко разграничить» убраны, но в 2.1 (L243–L257) по-прежнему 0 коротких предложений (5–9 слов), в 1.2, 1.3, 3.1, 3.2 — всего по одному короткому предложению при сверхдлинных фразах (L135, L137, L233, L235, L375, L387), а в L99, L235 и L279–L283 идут серии шаблонных зачинов «Первый/Второй/Третий» — перенесено в NC3-04.",
+        "id": "NC-07",
+        "resolved": false
+      },
+      {
+        "evidence": "СОДЕРЖАНИЕ (L48–L67), практическая значимость (L87), состояния интерфейса (L314–L316), техдолг (L472–L474), заголовки Приложений А и Б без точек, точные URL для [2] и [9] присутствуют.",
+        "id": "NC-08",
+        "resolved": true
+      },
+      {
+        "evidence": "Двойная нумерация 1.–8. в СОДЕРЖАНИЕ (L48–L67) убрана, прямые кавычки `\"HoldIt\"` на титульном листе (L20) заменены на «HoldIt». Незаполненные реквизиты бланка (L23–L26, L42–L44) вынесены в NC3-02.",
+        "id": "NC2-01",
+        "resolved": true
+      },
+      {
+        "evidence": "Нумерованные списки с жирными заголовками в 2.3 и 3.3 переведены в связную прозу (L314–L316, L470–L474); пустые строки внутри списков (L79–L83, L309–L312) удалены. Остаточное соседство маркера `–` и тире `—` в L309–L312 отмечено в NC3-05.",
+        "id": "NC2-02",
+        "resolved": true
+      },
+      {
+        "evidence": "Несмотря на удаление жирных списков и фразы «Следует чётко разграничить», остались сверхдлинные фразы (>40–54 слов) в 1.4, 3.1 (абзац L375 на 168 слов) и 3.2 (L387), 0 коротких предложений в 2.1, по 1 короткому предложению в 1.2/1.3/3.1/3.2 и три серии однотипных зачинов в L99, L235, L279–L283 — перенесено в NC3-04.",
+        "id": "NC2-03",
+        "resolved": false
+      },
+      {
+        "evidence": "Английские подписи переведены в `\"...\"`, термины AI/NLP, НК РФ, S3, VPS, ARIA, CDP, CRUD, XSS расшифрованы и убран ряд жаргонизмов; но сохранились нерасшифрованные БД, ЦА, ИИ, ИКТ, РФ, MIT, API раньше расшифровки, № 152-ФЗ на L117 до L129, «Доконверсия», «ресинхронизации» и «чипов» — перенесено в NC3-03.",
+        "id": "NC2-04",
+        "resolved": false
+      },
+      {
+        "evidence": "Проставлены `\\u00A0` в `30 дней`, датах с `год/года/году` и памятке L3–L5; в Таблице 1.3 (L215) заголовки переведены в единственное число и полную форму («Операционный результат»); в L606 «в т. ч.» заменено на «в том числе». Возникшее противоречие L211 vs L215 вынесено в NC3-01, а пропуски в alt-текстах и разрядах чисел — в NC3-05.",
+        "id": "NC2-05",
+        "resolved": true
+      },
+      {
+        "evidence": "Корневые адреса в [7], [13], [14] заменены (doc.wallabag.org, wallabag.it/en, rosstat.gov.ru/folder/13397, digital.gov.ru/ru/activity/directions/), текстовые заглушки рисунков 2.1–2.3 и 3.1–3.4 заменены на Markdown-изображения с подписями (L275–L449). Уточнение конкретности [14] вынесено в NC3-05.",
+        "id": "NC2-06",
+        "resolved": true
+      }
+    ]
+  }
+]

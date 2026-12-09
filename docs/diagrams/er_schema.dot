@@ -1,0 +1,92 @@
+digraph HoldItER {
+  rankdir=TB;
+  graph [fontname="DejaVu Sans", fontsize=11.5, pad="0.3", nodesep="0.6", ranksep="0.7"];
+  node [fontname="DejaVu Sans", fontsize=10, shape=plain];
+  edge [fontname="DejaVu Sans", fontsize=9.5, color="#101726"];
+
+  subgraph cluster_sqlite {
+    label="Серверная БД SQLite (api/schema.sql)";
+    style="rounded,dashed";
+    color="#59616B";
+
+    sqlite_articles [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#101726" BGCOLOR="#EBF2FA">
+        <TR><TD BGCOLOR="#D6E4F5" ALIGN="CENTER"><B>articles (SQLite)</B></TD></TR>
+        <TR><TD ALIGN="LEFT">+ id : INTEGER PK</TD></TR>
+        <TR><TD ALIGN="LEFT">+ client_id : TEXT UNIQUE</TD></TR>
+        <TR><TD ALIGN="LEFT">+ url : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ title : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ content_type : TEXT ('article'|'post'|'pdf')</TD></TR>
+        <TR><TD ALIGN="LEFT">+ cleaned_text : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ summary : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ tags_json : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ word_count : INTEGER</TD></TR>
+        <TR><TD ALIGN="LEFT">+ reading_minutes : INTEGER</TD></TR>
+        <TR><TD ALIGN="LEFT">+ is_archived : INTEGER (0/1)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ created_at : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ updated_at : TEXT NOT NULL</TD></TR>
+      </TABLE>
+    >];
+
+    sqlite_highlights [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#101726" BGCOLOR="#EBF2FA">
+        <TR><TD BGCOLOR="#D6E4F5" ALIGN="CENTER"><B>highlights (SQLite)</B></TD></TR>
+        <TR><TD ALIGN="LEFT">+ id : INTEGER PK</TD></TR>
+        <TR><TD ALIGN="LEFT">+ article_id : INTEGER FK -&gt; articles.id</TD></TR>
+        <TR><TD ALIGN="LEFT">+ quote : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ note : TEXT NOT NULL</TD></TR>
+        <TR><TD ALIGN="LEFT">+ color : TEXT ('coral'|'amber'|'mint')</TD></TR>
+        <TR><TD ALIGN="LEFT">+ created_at : TEXT NOT NULL</TD></TR>
+      </TABLE>
+    >];
+
+    sqlite_articles -> sqlite_highlights [label="  1 : N (ON DELETE CASCADE)"];
+  }
+
+  subgraph cluster_idb {
+    label="Клиентское хранилище IndexedDB holdit_db v1 (app/db.js)";
+    style="rounded,dashed";
+    color="#59616B";
+
+    idb_articles [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#101726" BGCOLOR="#FFF3EE">
+        <TR><TD BGCOLOR="#FFE0D2" ALIGN="CENTER"><B>articles (IndexedDB)</B></TD></TR>
+        <TR><TD ALIGN="LEFT">+ local_key : TEXT PK (client_id | 'srv-' + id)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ id : INTEGER (nullable до синхронизации)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ client_id : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ url : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ title : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ content_type : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ cleaned_text : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ summary : TEXT (после синхронизации)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ tags : ARRAY&lt;TEXT&gt;</TD></TR>
+        <TR><TD ALIGN="LEFT">+ highlights : ARRAY&lt;OBJECT&gt; (вложенные)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ highlights_count : INTEGER</TD></TR>
+        <TR><TD ALIGN="LEFT">+ word_count : INTEGER</TD></TR>
+        <TR><TD ALIGN="LEFT">+ reading_minutes : INTEGER</TD></TR>
+        <TR><TD ALIGN="LEFT">+ is_archived : BOOLEAN / INT (после синхронизации)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ sync_status : TEXT ('synced' | 'pending')</TD></TR>
+        <TR><TD ALIGN="LEFT">+ created_at : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ updated_at : TEXT (после синхронизации)</TD></TR>
+      </TABLE>
+    >];
+
+    idb_sync_queue [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#101726" BGCOLOR="#FFF3EE">
+        <TR><TD BGCOLOR="#FFE0D2" ALIGN="CENTER"><B>sync_queue (IndexedDB)</B></TD></TR>
+        <TR><TD ALIGN="LEFT">+ queue_id : INTEGER PK (autoIncrement)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ op : TEXT ('create_article' | 'add_highlight' | 'delete_article')</TD></TR>
+        <TR><TD ALIGN="LEFT">+ article_id : INTEGER (nullable)</TD></TR>
+        <TR><TD ALIGN="LEFT">+ client_id : TEXT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ payload : OBJECT</TD></TR>
+        <TR><TD ALIGN="LEFT">+ queued_at : TEXT</TD></TR>
+      </TABLE>
+    >];
+
+    idb_sync_queue -> idb_articles [label="  отложенные мутации\n  по client_id / id", style=dashed];
+  }
+
+  {rank=same; sqlite_articles; idb_articles;}
+
+  idb_articles -> sqlite_articles [label="синхронизация\nпо client_id", style=dashed];
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HoldIt — Персональная веб-библиотека</title>
+    <link rel="icon" href="../1 pr/HoldIt mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="app.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand-row">
+        <a class="brand" href="../index.html">
+          <img src="../1 pr/HoldIt mark light.svg" alt="" width="32" height="32">
+          <span>HoldIt Library</span>
+        </a>
+        <span class="sync-badge" id="sync-status" role="status" aria-live="polite">Онлайн</span>
+      </div>
+      <div class="header-controls">
+        <button class="ghost-btn" type="button" id="toggle-offline" aria-pressed="false">Симуляция офлайна: выкл</button>
+        <button class="ghost-btn" type="button" id="sync-now">Синхронизировать</button>
+        <a class="ghost-btn" href="../extension/popup.html">Клиппер 340px</a>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Сохранение и фильтрация материалов">
+        <section class="panel-card" aria-labelledby="save-heading">
+          <h1 id="save-heading">Сохранить материал</h1>
+          <form id="save-form" class="save-form" novalidate>
+            <label for="input-url">Ссылка (URL)</label>
+            <input id="input-url" name="url" type="url" required placeholder="https://example.com/article">
+
+            <label for="input-title">Заголовок (необязательно для HTML)</label>
+            <input id="input-title" name="title" type="text" placeholder="Если пусто — извлечётся из HTML">
+
+            <div class="row-two">
+              <div>
+                <label for="input-type">Тип</label>
+                <select id="input-type" name="content_type">
+                  <option value="article">Статья</option>
+                  <option value="post">Пост</option>
+                  <option value="pdf">PDF</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-tags">Теги</label>
+                <input id="input-tags" name="tags" type="text" placeholder="ux, research">
+              </div>
+            </div>
+
+            <label for="input-html">HTML-разметка или текст статьи</label>
+            <textarea id="input-html" name="raw_html" rows="4" required placeholder="Вставьте HTML с баннерами/скриптами или чистый текст..."></textarea>
+
+            <div class="form-actions">
+              <button class="primary-btn" type="submit" id="save-submit">Очистить и сохранить</button>
+              <button class="secondary-btn" type="button" id="fill-noisy-sample">Вставить шумный HTML</button>
+            </div>
+            <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="panel-card" aria-labelledby="library-heading">
+          <div class="library-head">
+            <h2 id="library-heading">Библиотека</h2>
+            <span class="metrics-pill" id="search-metrics">0 материалов</span>
+          </div>
+
+          <label class="sr-only" for="search-input">Поиск по библиотеке</label>
+          <input id="search-input" class="search-input" type="search" placeholder="Поиск по заголовку, тексту, тегам и заметкам...">
+
+          <div class="filter-tabs" role="tablist" aria-label="Фильтр по типу контента">
+            <button class="filter-tab is-active" type="button" role="tab" id="filter-all" aria-controls="article-list" aria-selected="true" data-type-filter="">Все</button>
+            <button class="filter-tab" type="button" role="tab" id="filter-article" aria-controls="article-list" aria-selected="false" data-type-filter="article">Статьи</button>
+            <button class="filter-tab" type="button" role="tab" id="filter-post" aria-controls="article-list" aria-selected="false" data-type-filter="post">Посты</button>
+            <button class="filter-tab" type="button" role="tab" id="filter-pdf" aria-controls="article-list" aria-selected="false" data-type-filter="pdf">PDF</button>
+          </div>
+
+          <div id="article-list" class="article-list" role="list"></div>
+        </section>
+      </aside>
+
+      <section class="reader-pane" aria-labelledby="reader-title">
+        <div id="reader-empty" class="reader-empty">
+          <h2>Выберите материал для чтения</h2>
+          <p>Сохранённые статьи очищаются от скриптов, баннеров и навигации и доступны из локальной базы IndexedDB даже без сети.</p>
+          <button class="secondary-btn" type="button" id="seed-demo">Загрузить тестовый архив</button>
+        </div>
+
+        <article id="reader-article" class="reader-article" hidden>
+          <div class="reader-toolbar">
+            <div class="reader-meta">
+              <span class="type-pill" id="reader-type">article</span>
+              <span id="reader-reading-time">1 мин чтения</span>
+              <span id="reader-sync-pill" class="sync-pill">synced</span>
+            </div>
+            <div class="reader-actions">
+              <button class="ghost-dark-btn" type="button" id="font-smaller" aria-label="Уменьшить шрифт">A-</button>
+              <button class="ghost-dark-btn" type="button" id="font-larger" aria-label="Увеличить шрифт">A+</button>
+              <button class="ghost-dark-btn" type="button" id="export-md">Экспорт .md</button>
+              <button class="danger-btn" type="button" id="delete-article">Удалить</button>
+            </div>
+          </div>
+
+          <h2 id="reader-title"></h2>
+          <p class="reader-url"><a id="reader-link" href="#" target="_blank" rel="noopener noreferrer"></a></p>
+          <div id="reader-tags" class="tag-row"></div>
+          <div id="reader-body" class="reader-body"></div>
+
+          <section class="highlights-box" aria-labelledby="highlights-heading">
+            <h3 id="highlights-heading">Выделения и заметки</h3>
+            <form id="highlight-form" class="highlight-form">
+              <label for="highlight-quote">Цитата или ключевая мысль</label>
+              <input id="highlight-quote" type="text" required placeholder="Скопируйте фрагмент статьи или нажмите на абзац выше">
+              <label for="highlight-note">Комментарий</label>
+              <input id="highlight-note" type="text" placeholder="Почему это важно для задачи...">
+              <button class="primary-btn" type="submit">Сохранить выделение</button>
+              <p class="form-feedback" id="highlight-feedback" role="status" aria-live="polite"></p>
+            </form>
+            <ul id="highlights-list" class="highlights-list"></ul>
+          </section>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
