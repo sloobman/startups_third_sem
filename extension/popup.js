@@ -75,6 +75,14 @@
     queuePill.textContent = `Очередь: ${items.length}`;
   }
 
+  const RETRYABLE = new Set([408, 425, 429]);
+
+  function isTransient(err) {
+    if (!err.status) return true;
+    if (err.status >= 500) return true;
+    return RETRYABLE.has(err.status);
+  }
+
   async function sendPayload(payload) {
     const res = await fetch(API_BASE, {
       method: "POST",
@@ -85,6 +93,7 @@
       const errBody = await res.json().catch(() => ({}));
       const err = new Error(errBody.detail || `HTTP ${res.status}`);
       err.status = res.status;
+      err.retryAfter = res.headers.get("Retry-After");
       throw err;
     }
     return res.json();
@@ -99,22 +108,28 @@
     const remaining = [];
     let syncedCount = 0;
     let droppedCount = 0;
+    let retryCount = 0;
     for (const item of queue) {
       try {
         await sendPayload(item);
         syncedCount += 1;
       } catch (err) {
-        if (err.status && err.status >= 400 && err.status < 500) {
-          droppedCount += 1;
+        if (isTransient(err)) {
+          // 429/5xx/network must never drop the clip: keep it for the background retry.
+          remaining.push({ ...item, attempts: Number(item.attempts || 0) + 1 });
+          retryCount += 1;
         } else {
-          remaining.push(item);
+          droppedCount += 1;
         }
       }
     }
     await writeQueue(remaining);
     if (remaining.length) {
       triggerBackgroundFlush();
-      setStatus(`Отправлено: ${syncedCount}, осталось в очереди: ${remaining.length}.`, "queued");
+      setStatus(
+        `Отправлено: ${syncedCount}, ждут повтора: ${retryCount}, отклонено (4xx): ${droppedCount}.`,
+        "queued"
+      );
     } else if (droppedCount > 0) {
       setStatus(`Синхронизировано: ${syncedCount}, отклонено (4xx): ${droppedCount}.`, "error");
     } else {
@@ -158,7 +173,7 @@
       const saved = await sendPayload(payload);
       setStatus(`Сохранено на сервер (ID #${saved.id}).`);
     } catch (err) {
-      if (err.status && err.status >= 400 && err.status < 500) {
+      if (!isTransient(err)) {
         setStatus(`Ошибка валидации (${err.status}): ${err.message}`, "error");
         return;
       }

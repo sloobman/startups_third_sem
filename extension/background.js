@@ -1,5 +1,6 @@
 const QUEUE_KEY = "holdit_clipper_queue";
 const API_URL_KEY = "holdit_api_url";
+const LOCK_KEY = "holdit_clipper_lock";
 const DEFAULT_API_URL = "http://127.0.0.1:8000/api/articles";
 const FLUSH_ALARM = "holdit-flush-queue";
 
@@ -21,32 +22,44 @@ async function ensureFlushAlarm(hasPending) {
 }
 
 async function retryQueuedClips() {
-  const stored = await chrome.storage.local.get(QUEUE_KEY);
-  const queue = Array.isArray(stored[QUEUE_KEY]) ? stored[QUEUE_KEY] : [];
-  if (!queue.length) {
-    await ensureFlushAlarm(false);
-    return;
-  }
+  // Single-flight: the popup and the service worker must not send the same clip twice.
+  const { [LOCK_KEY]: locked } = await chrome.storage.local.get(LOCK_KEY);
+  if (locked && Date.now() - Number(locked) < 15000) return;
+  await chrome.storage.local.set({ [LOCK_KEY]: Date.now() });
 
-  const apiUrl = await resolveApiUrl();
-  const remaining = [];
-  for (const item of queue) {
-    try {
-      const res = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item)
-      });
-      if (!res.ok && res.status >= 500) {
-        remaining.push(item);
-      }
-      // 2xx succeeded; 4xx validation errors are dropped so they do not block the queue
-    } catch {
-      remaining.push(item);
+  try {
+    const stored = await chrome.storage.local.get(QUEUE_KEY);
+    const queue = Array.isArray(stored[QUEUE_KEY]) ? stored[QUEUE_KEY] : [];
+    if (!queue.length) {
+      await ensureFlushAlarm(false);
+      return;
     }
+
+    const apiUrl = await resolveApiUrl();
+    const remaining = [];
+    for (const item of queue) {
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item)
+        });
+        if (res.ok) continue;
+        // 429 и 5xx — временные: запись остаётся в очереди и повторяется по alarm (QA: потеря данных).
+        const isTransient = res.status >= 500 || [408, 425, 429].includes(res.status);
+        if (isTransient) {
+          remaining.push({ ...item, attempts: Number(item.attempts || 0) + 1 });
+        }
+        // Остальные 4xx — ошибки валидации, они не должны блокировать очередь.
+      } catch {
+        remaining.push({ ...item, attempts: Number(item.attempts || 0) + 1 });
+      }
+    }
+    await chrome.storage.local.set({ [QUEUE_KEY]: remaining });
+    await ensureFlushAlarm(remaining.length > 0);
+  } finally {
+    await chrome.storage.local.remove(LOCK_KEY);
   }
-  await chrome.storage.local.set({ [QUEUE_KEY]: remaining });
-  await ensureFlushAlarm(remaining.length > 0);
 }
 
 chrome.runtime.onInstalled.addListener(() => {

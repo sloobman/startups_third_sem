@@ -1045,6 +1045,22 @@
         visibility: hidden;
         opacity: 0;
       }
+
+      /* NFR-03: пользователям с системным reduced-motion показываем статичный кадр без анимации. */
+      @media (prefers-reduced-motion: reduce) {
+        .hidden-at-start {
+          visibility: visible !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        #stage *,
+        #stage *::before,
+        #stage *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
     </style>
   </head>
   <body>

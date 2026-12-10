@@ -134,6 +134,71 @@ export async function removeQueueItem(queueId) {
   await runTx(STORE_QUEUE, "readwrite", (store) => store.delete(queueId));
 }
 
+/** Keep a task for a later retry after a transient failure (429, 5xx, network). */
+export async function postponeQueueItem(queueId, attempts, delayMs) {
+  const db = await openHoldItDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_QUEUE, "readwrite");
+    const store = tx.objectStore(STORE_QUEUE);
+    const req = store.get(queueId);
+    req.onsuccess = () => {
+      const task = req.result;
+      if (!task) return;
+      store.put({
+        ...task,
+        attempts,
+        status: "retry",
+        next_retry_at: new Date(Date.now() + delayMs).toISOString(),
+        last_error: `transient failure, attempt ${attempts}`
+      });
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Mark a task as blocked after the retry budget is exhausted; it stays visible to the user. */
+export async function markQueueItemBlocked(queueId, attempts, error) {
+  const db = await openHoldItDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_QUEUE, "readwrite");
+    const store = tx.objectStore(STORE_QUEUE);
+    const req = store.get(queueId);
+    req.onsuccess = () => {
+      const task = req.result;
+      if (!task) return;
+      store.put({
+        ...task,
+        attempts,
+        status: "blocked",
+        next_retry_at: null,
+        last_error: error?.message || "sync failed"
+      });
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Re-arm every blocked task, used by the manual "Повторить синхронизацию" button. */
+export async function unblockQueue() {
+  const db = await openHoldItDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_QUEUE, "readwrite");
+    const store = tx.objectStore(STORE_QUEUE);
+    const req = store.getAll();
+    req.onsuccess = () => {
+      for (const task of req.result || []) {
+        if (task.status === "blocked") {
+          store.put({ ...task, status: "retry", attempts: 0, next_retry_at: null });
+        }
+      }
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 export async function removeQueueItemsForArticle({ clientId = null, articleId = null } = {}) {
   if (!clientId && articleId == null) return;
   const db = await openHoldItDb();

@@ -91,6 +91,87 @@ textarea:focus-visible {
   gap: 8px;
 }
 
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(247, 245, 239, 0.18);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.account-status {
+  order: 3;
+  flex: 0 0 100%;
+  font-size: 12px;
+  color: rgba(247, 245, 239, 0.82);
+}
+
+.account-status.is-error {
+  color: #ffb3a3;
+}
+
+.account-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.account-field {
+  display: grid;
+  gap: 4px;
+}
+
+.account-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.account-field label,
+.server-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(247, 245, 239, 0.68);
+}
+
+.account-field input,
+#server-base {
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(247, 245, 239, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--paper);
+  font: inherit;
+  font-size: 12px;
+  min-width: 150px;
+}
+
+.account-server {
+  margin-left: auto;
+}
+
+#server-base {
+  min-width: 260px;
+}
+
+.offline-banner {
+  grid-column: 1 / -1;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 107, 74, 0.5);
+  background: rgba(255, 107, 74, 0.14);
+  color: #ffe3da;
+  font-size: 13px;
+}
+
 .ghost-btn,
 .ghost-dark-btn,
 .primary-btn,

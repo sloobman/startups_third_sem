@@ -22,9 +22,34 @@
         <button class="ghost-btn" type="button" id="sync-now">Синхронизировать</button>
         <a class="ghost-btn" href="../extension/popup.html">Клиппер 340px</a>
       </div>
+      <div class="account-bar" id="account-bar">
+        <span class="account-status" id="account-status" role="status" aria-live="polite">Локальный режим: вход не выполнен</span>
+        <form class="account-form" id="auth-form" novalidate>
+          <div class="account-field">
+            <label for="auth-email">Почта</label>
+            <input id="auth-email" name="email" type="email" autocomplete="username" placeholder="student@example.ru">
+          </div>
+          <div class="account-field">
+            <label for="auth-password">Пароль</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="не короче 8 символов">
+          </div>
+          <div class="account-actions">
+            <button class="ghost-btn" type="submit" id="auth-login">Войти</button>
+            <button class="ghost-btn" type="button" id="auth-register">Регистрация</button>
+            <button class="ghost-btn" type="button" id="auth-logout" hidden>Выйти</button>
+          </div>
+        </form>
+        <div class="account-field account-server">
+          <label class="server-label" for="server-base">Сервер API</label>
+          <input id="server-base" name="serverBase" type="url" placeholder="http://127.0.0.1:8000 — пусто = локальный стенд">
+        </div>
+      </div>
     </header>
 
     <main class="workspace">
+      <div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+        Нет сети. Библиотека открыта из офлайн-кэша, изменения уйдут на сервер после восстановления связи.
+      </div>
       <aside class="sidebar" aria-label="Сохранение и фильтрация материалов">
         <section class="panel-card" aria-labelledby="save-heading">
           <h1 id="save-heading">Сохранить материал</h1>

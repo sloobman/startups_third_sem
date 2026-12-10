@@ -1,13 +1,22 @@
 import { buildMarkdownExport, cleanArticleInput } from "./cleaner.js";
 import {
+  MAX_SYNC_ATTEMPTS,
+  RETRYABLE_STATUSES,
+  isTransientError,
+  retryDelayMs
+} from "./sync-policy.js";
+import {
   deleteLocalArticle,
   enqueueSyncOp,
   getAllLocalArticles,
   getSyncQueue,
+  markQueueItemBlocked,
+  postponeQueueItem,
   putLocalArticle,
   removeQueueItem,
   removeQueueItemsForArticle,
-  replaceAllServerArticles
+  replaceAllServerArticles,
+  unblockQueue
 } from "./db.js";
 
 const DEMO_NOISY_HTML = `<!doctype html>
@@ -34,8 +43,22 @@ const state = {
   query: "",
   typeFilter: "",
   offlineSimulated: false,
-  readerFontPx: 16
+  readerFontPx: 16,
+  token: localStorage.getItem("holdit_token") || "",
+  user: null,
+  serverBase: localStorage.getItem("holdit_server") || ""
 };
+
+/** Full URL for API calls: same-origin stand by default, external FastAPI when configured. */
+function apiUrl(path) {
+  if (/^https?:/i.test(path)) return path;
+  const base = state.serverBase.trim().replace(/\/$/, "");
+  return base ? `${base}${path}` : path;
+}
+
+function authHeader() {
+  return state.token ? { Authorization: `Bearer ${state.token}` } : null;
+}
 
 const els = {
   syncBadge: document.getElementById("sync-status"),
@@ -71,13 +94,27 @@ const els = {
   highlightQuote: document.getElementById("highlight-quote"),
   highlightNote: document.getElementById("highlight-note"),
   highlightFeedback: document.getElementById("highlight-feedback"),
-  highlightsList: document.getElementById("highlights-list")
+  highlightsList: document.getElementById("highlights-list"),
+  authForm: document.getElementById("auth-form"),
+  authEmail: document.getElementById("auth-email"),
+  authPassword: document.getElementById("auth-password"),
+  authLogin: document.getElementById("auth-login"),
+  authRegister: document.getElementById("auth-register"),
+  authLogout: document.getElementById("auth-logout"),
+  accountStatus: document.getElementById("account-status"),
+  serverBase: document.getElementById("server-base"),
+  offlineBanner: document.getElementById("offline-banner")
 };
 
 let lastRenderedKey = null;
 
 function isNetworkAllowed() {
   return navigator.onLine && !state.offlineSimulated;
+}
+
+/** True when the last API call failed although the browser reports a connection. */
+function isApiUnreachable() {
+  return state.apiUnreachable === true;
 }
 
 function setFeedback(text, isError = false) {
@@ -104,10 +141,14 @@ function isValidHttpUrl(rawUrl) {
 
 function updateNetworkBadge(queueCount = 0) {
   const online = isNetworkAllowed();
-  els.syncBadge.classList.toggle("is-offline", !online);
-  els.syncBadge.textContent = online
-    ? queueCount > 0 ? `Онлайн (в очереди: ${queueCount})` : "Онлайн"
-    : queueCount > 0 ? `Офлайн (в очереди: ${queueCount})` : "Офлайн (IndexedDB)";
+  const unreachable = isApiUnreachable();
+  els.syncBadge.classList.toggle("is-offline", !online || unreachable);
+  if (!online || unreachable) {
+    els.syncBadge.textContent =
+      queueCount > 0 ? `Офлайн (в очереди: ${queueCount})` : "Офлайн (IndexedDB)";
+    return;
+  }
+  els.syncBadge.textContent = queueCount > 0 ? `Онлайн (в очереди: ${queueCount})` : "Онлайн";
 }
 
 function parseTags(raw) {
@@ -119,15 +160,24 @@ function makeClientId(prefix = "cli") {
 }
 
 async function fetchJson(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
-    ...options
+  const target = url.startsWith("/api") ? apiUrl(url) : url;
+  const res = await fetch(target, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(authHeader() || {}),
+      ...(options.headers || {})
+    }
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.detail || `HTTP ${res.status}`);
     err.status = res.status;
+    err.retryAfter = res.headers.get("Retry-After");
     throw err;
+  }
+  if (url.startsWith("/api")) {
+    state.apiUnreachable = res.headers.get("X-HoldIt-From-Cache") === "1";
   }
   return data;
 }
@@ -263,9 +313,23 @@ function renderReader() {
 
 async function flushSyncQueue() {
   if (!isNetworkAllowed()) return;
+  if (!navigator.locks) {
+    await drainSyncQueue();
+    return;
+  }
+  // Single-flight: the tab and the extension worker must not send the same task twice.
+  await navigator.locks.request("holdit-sync-queue", { ifAvailable: true }, async (lock) => {
+    if (!lock) return;
+    await drainSyncQueue();
+  });
+}
+
+async function drainSyncQueue() {
   const queue = await getSyncQueue();
   const createdIdByClientId = new Map();
+  let retryLater = false;
   for (const task of queue) {
+    if (retryLater) break;
     try {
       if (task.op === "create_article") {
         const created = await fetchJson("/api/articles", {
@@ -281,7 +345,7 @@ async function flushSyncQueue() {
       } else if (task.op === "add_highlight") {
         let serverId = task.article_id || (task.client_id ? createdIdByClientId.get(task.client_id) : null);
         if (!serverId && task.client_id) {
-          const all = await fetchJson("/api/articles");
+          const all = await fetchJson("/api/articles?limit=200");
           const match = (all.items || []).find((a) => a.client_id === task.client_id);
           serverId = match?.id;
         }
@@ -313,11 +377,17 @@ async function flushSyncQueue() {
         await removeQueueItem(task.queue_id);
       }
     } catch (err) {
-      if (err.status && err.status >= 400 && err.status < 500) {
+      if (!isTransientError(err)) {
         await removeQueueItem(task.queue_id);
         continue;
       }
-      break;
+      const attempts = Number(task.attempts || 0) + 1;
+      if (attempts >= MAX_SYNC_ATTEMPTS) {
+        await markQueueItemBlocked(task.queue_id, attempts, err);
+        continue;
+      }
+      await postponeQueueItem(task.queue_id, attempts, retryDelayMs(attempts, err.retryAfter));
+      retryLater = true;
     }
   }
 }
@@ -326,11 +396,15 @@ async function refreshLibrary() {
   if (isNetworkAllowed()) {
     try {
       await flushSyncQueue();
-      const data = await fetchJson("/api/articles");
+      const data = await fetchJson("/api/articles?limit=200&with_text=1");
       await replaceAllServerArticles(data.items || []);
+      state.apiUnreachable = false;
     } catch {
       // Fallback to IndexedDB when backend is unreachable
+      state.apiUnreachable = true;
     }
+  } else {
+    state.apiUnreachable = false;
   }
   state.articles = await getAllLocalArticles();
   if (state.selectedKey && !state.articles.some((a) => a.local_key === state.selectedKey)) {
@@ -340,6 +414,7 @@ async function refreshLibrary() {
   }
   const q = await getSyncQueue();
   updateNetworkBadge(q.length);
+  updateOfflineBanner();
   renderList();
   renderReader();
 }
@@ -576,4 +651,132 @@ els.seedDemo.addEventListener("click", async () => {
   }
 });
 
+// --- Аккаунт и внешний сервер -------------------------------------------------
+
+function setAccountStatus(text, isError = false) {
+  if (!els.accountStatus) return;
+  els.accountStatus.textContent = text;
+  els.accountStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function applySession(session) {
+  state.token = session?.token || "";
+  state.user = session?.user || null;
+  if (state.token) {
+    localStorage.setItem("holdit_token", state.token);
+  } else {
+    localStorage.removeItem("holdit_token");
+  }
+  if (els.authLogout) els.authLogout.hidden = !state.token;
+  if (els.authLogin) els.authLogin.hidden = Boolean(state.token);
+  if (els.authRegister) els.authRegister.hidden = Boolean(state.token);
+  setAccountStatus(
+    state.user ? `Вход выполнен: ${state.user.email}` : "Локальный режим: вход не выполнен"
+  );
+}
+
+async function registerUser() {
+  const email = els.authEmail.value.trim();
+  const password = els.authPassword.value;
+  if (!email || password.length < 8) {
+    setAccountStatus("Укажите почту и пароль не короче 8 символов.", true);
+    return;
+  }
+  try {
+    const session = await fetchJson("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+    applySession(session);
+    await refreshLibrary();
+  } catch (err) {
+    setAccountStatus(`Регистрация не удалась: ${err.message}`, true);
+  }
+}
+
+async function loginUser() {
+  const email = els.authEmail.value.trim();
+  const password = els.authPassword.value;
+  if (!email || !password) {
+    setAccountStatus("Укажите почту и пароль.", true);
+    return;
+  }
+  try {
+    const session = await fetchJson("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+    applySession(session);
+    await refreshLibrary();
+  } catch (err) {
+    setAccountStatus(`Вход не удался: ${err.message}`, true);
+  }
+}
+
+function logoutUser() {
+  applySession(null);
+  refreshLibrary();
+}
+
+els.authForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  loginUser();
+});
+els.authRegister?.addEventListener("click", () => registerUser());
+els.authLogout?.addEventListener("click", () => logoutUser());
+
+if (els.serverBase) {
+  els.serverBase.value = state.serverBase;
+  els.serverBase.addEventListener("change", () => {
+    state.serverBase = els.serverBase.value.trim();
+    if (state.serverBase) {
+      localStorage.setItem("holdit_server", state.serverBase);
+    } else {
+      localStorage.removeItem("holdit_server");
+    }
+    refreshLibrary();
+  });
+}
+
+// --- Офлайн-оболочка (Service Worker) ----------------------------------------
+
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    registration.addEventListener("updatefound", () => {
+      const worker = registration.installing;
+      worker?.addEventListener("statechange", () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          setAccountStatus("Доступна новая офлайн-версия. Перезагрузите страницу.");
+        }
+      });
+    });
+  } catch (err) {
+    console.warn("Service Worker не зарегистрирован:", err?.message || err);
+  }
+}
+
+function updateOfflineBanner() {
+  if (!els.offlineBanner) return;
+  const offline = !navigator.onLine || state.offlineSimulated || isApiUnreachable();
+  els.offlineBanner.hidden = !offline;
+}
+
+window.addEventListener("online", () => {
+  updateOfflineBanner();
+  refreshLibrary();
+});
+window.addEventListener("offline", () => {
+  updateOfflineBanner();
+  refreshLibrary();
+});
+
+registerServiceWorker();
+updateOfflineBanner();
+if (state.token) {
+  fetchJson("/api/auth/me")
+    .then((user) => applySession({ token: state.token, user }))
+    .catch(() => applySession(null));
+}
 refreshLibrary();
