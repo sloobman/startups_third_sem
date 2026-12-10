@@ -43,7 +43,7 @@ class FinancialModelTestCase(unittest.TestCase):
             sheet_names = [el.attrib.get("name") for el in wb_root.findall(".//main:sheet", NS)]
             self.assertEqual(
                 sheet_names,
-                ["Assumptions", "TAM_SAM_SOM", "Competitors", "Monthly_PnL_12M", "Sensitivity"],
+                ["Assumptions", "TAM_SAM_SOM", "Competitors", "Monthly_PnL_12M", "Forecast_36M", "Sensitivity"],
             )
 
             sheets: dict[str, dict[str, tuple[str | None, str | None]]] = {}
@@ -85,7 +85,7 @@ class FinancialModelTestCase(unittest.TestCase):
             self.assertAlmostEqual(float(pnl[ref][1]), expected_val, places=2)
 
         sensitivity = sheets["Sensitivity"]
-        self.assertEqual(sensitivity["B2"][0], "Assumptions!B9")
+        self.assertEqual(sensitivity["B2"][0], "AVERAGE(Monthly_PnL_12M!M2:M13)")
         self.assertEqual(sensitivity["B3"][0], "AVERAGE(Monthly_PnL_12M!L2:L13)")
         self.assertEqual(sensitivity["B6"][0], "Assumptions!B15")
         self.assertEqual(sensitivity["B7"][0], "ROUNDUP((B2+B3+B5)/B6,0)")
@@ -105,6 +105,52 @@ class FinancialModelTestCase(unittest.TestCase):
             self.assertGreaterEqual(row["paid_end"], 0)
         summary = json.loads(OUT_SUMMARY_JSON.read_text(encoding="utf-8"))
         self.assertEqual(summary["totals"], model["totals"])
+
+    def test_forecast_36m_matches_coursework(self) -> None:
+        """Numbers published in the coursework text must be reproducible from the Excel model."""
+        model = compute_model_data()
+        rows = model["forecast_rows"]
+        self.assertEqual(len(rows), 36)
+        totals = model["totals"]
+
+        # Year 1 (table 1.3 of the coursework)
+        self.assertEqual(totals["total_signups"], 9262)
+        self.assertEqual(totals["m12_paid"], 300)
+        self.assertEqual(totals["m12_free"], 5266)
+        self.assertAlmostEqual(totals["year1_revenue"], 433011.00, places=2)
+        self.assertAlmostEqual(totals["year1_expenses"], 644389.48, places=2)
+        self.assertAlmostEqual(totals["year1_op_profit"], -211378.48, places=2)
+
+        # Years 2-3 and the 36-month cumulative result (table 1.4)
+        self.assertEqual(totals["year2"]["paid_end"], 811)
+        self.assertAlmostEqual(totals["year2"]["revenue"], 1638171.00, places=2)
+        self.assertAlmostEqual(totals["year2"]["expenses"], 1688319.05, places=2)
+        self.assertAlmostEqual(totals["year2"]["op_profit"], -50148.05, places=2)
+        self.assertEqual(totals["year3"]["paid_end"], 1465)
+        self.assertAlmostEqual(totals["year3"]["revenue"], 3349548.00, places=2)
+        self.assertAlmostEqual(totals["year3"]["expenses"], 2793803.73, places=2)
+        self.assertAlmostEqual(totals["year3"]["op_profit"], 555744.27, places=2)
+        self.assertEqual(rows[-1]["free_end"], 18728)
+        self.assertAlmostEqual(totals["total_36m"]["revenue"], 5420730.00, places=2)
+        self.assertAlmostEqual(totals["total_36m"]["op_profit"], 294217.74, places=2)
+        self.assertAlmostEqual(totals["total_36m"]["net_with_c0"], 114217.74, places=2)
+
+        # Break-even, payback and funding requirement
+        self.assertEqual(totals["first_positive_month"], 20)
+        self.assertEqual(totals["payback_month"], 35)
+        self.assertAlmostEqual(totals["peak_funding"], 529073.66, places=2)
+        self.assertEqual(totals["peak_funding_month"], 19)
+
+        # AI/NLP costs are part of variable costs
+        self.assertAlmostEqual(model["params"]["v_paid"], 26.00, places=2)
+        self.assertAlmostEqual(model["params"]["v_free"], 4.50, places=2)
+
+        for row in rows:
+            self.assertAlmostEqual(
+                row["op_profit"],
+                round(row["revenue"] - row["total_expenses"], 2),
+                places=2,
+            )
 
 
 if __name__ == "__main__":

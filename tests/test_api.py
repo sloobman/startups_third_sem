@@ -19,7 +19,7 @@ PROTOCOL_OUT = Path(__file__).resolve().parent.parent / "docs" / "testing" / "ap
 class HoldItApiTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmpdir = tempfile.TemporaryDirectory()
+        cls._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls._db_path = Path(cls._tmpdir.name) / "test_holdit.db"
         cls.server = create_app_server("127.0.0.1", 0, cls._db_path)
         cls.port = cls.server.server_address[1]

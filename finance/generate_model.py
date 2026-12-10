@@ -5,7 +5,15 @@ Builds a valid multi-sheet Excel workbook with live formulas and cached values:
 - TAM_SAM_SOM (bottom-up and top-down market sizing linked to Monthly_PnL_12M)
 - Competitors (active 2026 landscape, academic discounts, RF card limits)
 - Monthly_PnL_12M (Free/Paid cohort accumulation, churn, seasonality, taxes, fees)
+- Forecast_36M (three-year plan: AI module costs, stepped team support, payback and peak funding)
 - Sensitivity (break-even N_be formula block + sensitivity by price, conversion, and churn)
+
+Model timeline (matches the coursework text):
+- months 1-6: MVP, fixed costs 12 250 RUB/mo (infra 4 250 + part-time support 8 000);
+- months 7-12: commercial growth, fixed costs 35 500 RUB/mo (infra 5 500 + support 30 000);
+- months 13-24: second year, fixed costs 57 500 RUB/mo (infra 7 500 + support 50 000), signups x2, marketing x2;
+- months 25-36: third year, fixed costs 84 500 RUB/mo (infra 9 500 + support 75 000), signups x3.1, marketing x3;
+- variable costs include AI/NLP modules: 8 RUB/mo per paid user and 0.5 RUB/mo per active free user.
 """
 
 from __future__ import annotations
@@ -49,24 +57,24 @@ def _simulate_cohort_12m(
     tax_rate: float,
     v_free: float,
     v_paid: float,
-    fixed_total: float,
+    fixed_schedule: list[float],
 ) -> dict:
     """Simulate 12-month cohort dynamics without intermediate kopeck rounding."""
     f_p, p_p, cum_rev, cum_p = 0.0, 0.0, 0.0, 0.0
     trace = []
-    for m_idx, (_, base_s, s_k, mkt_c) in enumerate(months, start=1):
+    for m_idx, (_, base_s, s_k, mkt_c) in enumerate(months):
         ns = round(base_s * s_k)
         np_ = round(ns * conv_new + f_p * conv_base)
         cp_ = round(p_p * churn_paid)
         p_e = max(0, p_p + np_ - cp_)
         f_e = max(0, f_p + ns - round(f_p * churn_free) - np_)
         rev = p_e * price
-        exp = fixed_total + mkt_c + rev * (acquiring_rate + tax_rate) + f_e * v_free + p_e * v_paid
+        exp = fixed_schedule[m_idx] + mkt_c + rev * (acquiring_rate + tax_rate) + f_e * v_free + p_e * v_paid
         op = rev - exp
         cum_rev += rev
         cum_p += op
         trace.append({
-            "month_num": m_idx,
+            "month_num": m_idx + 1,
             "new_signups": int(ns),
             "new_paid": int(np_),
             "churned_paid": int(cp_),
@@ -90,33 +98,54 @@ def compute_model_data() -> dict:
     price_pro = 249.0  # RUB/month
     acquiring_rate = 0.028  # 2.8% YooKassa / CloudPayments card acquiring
     tax_rate = 0.06  # 6% USN "Income"
-    v_paid = 18.0  # RUB/month server storage/sync per paid user
-    v_free = 4.0  # RUB/month storage/parsing per active free user
-    fixed_infra = 4250.0  # VPS 2400 + DB/S3 1600 + domain/SSL 250
-    fixed_support = 8000.0  # Part-time team maintenance allowance
-    fixed_total = fixed_infra + fixed_support  # 12250 RUB/mo
+    # Variable costs include AI/NLP modules (summarisation, key points, background indexing)
+    v_paid_storage = 18.0  # RUB/month storage and sync per paid user
+    v_paid_ai = 8.0  # RUB/month AI/NLP per paid user
+    v_paid = v_paid_storage + v_paid_ai  # 26.0 RUB/month
+    v_free_storage = 4.0  # RUB/month storage and parsing per active free user
+    v_free_ai = 0.5  # RUB/month AI/NLP per active free user
+    v_free = v_free_storage + v_free_ai  # 4.5 RUB/month
+    fixed_infra = 4250.0  # MVP: VPS 2400 + DB/S3 1600 + domain/SSL 250
+    fixed_support = 8000.0  # MVP: part-time team maintenance allowance
+    fixed_total = fixed_infra + fixed_support  # 12250 RUB/mo at MVP
     c0_mvp = 180000.0  # Initial MVP development labor estimate
+
+    # Stepped fixed costs: infra grows with load, support grows to commercial operation
+    fixed_growth = 5500.0 + 30000.0  # months 7-12: 35 500
+    fixed_year2 = 7500.0 + 50000.0  # months 13-24: 57 500
+    fixed_year3 = 9500.0 + 75000.0  # months 25-36: 84 500
 
     conversion_new = 0.032  # 3.2% conversion from new monthly signups
     conversion_base = 0.003  # 0.3%/mo late conversion from accumulated active free users
     churn_free = 0.12  # 12%/mo free tier inactivity churn
     churn_paid = 0.06  # 6%/mo paid subscription churn
 
-    # 12 months starting September (academic/work launch cycle)
-    months = [
-        ("Мес. 1 (Сен)", 380, 1.15, 8000.0),
-        ("Мес. 2 (Окт)", 460, 1.20, 8500.0),
-        ("Мес. 3 (Ноя)", 540, 1.15, 9000.0),
-        ("Мес. 4 (Дек)", 600, 1.00, 9000.0),
-        ("Мес. 5 (Янв)", 640, 0.85, 8500.0),
-        ("Мес. 6 (Фев)", 720, 1.10, 10000.0),
-        ("Мес. 7 (Мар)", 800, 1.15, 11000.0),
-        ("Мес. 8 (Апр)", 880, 1.15, 11000.0),
-        ("Мес. 9 (Май)", 950, 1.10, 11000.0),
-        ("Мес. 10 (Июн)", 980, 0.90, 9500.0),
-        ("Мес. 11 (Июл)", 1020, 0.85, 9500.0),
-        ("Мес. 12 (Авг)", 1100, 0.90, 10500.0),
-    ]
+    # 36 months starting September (academic/work launch cycle).
+    # Base signups repeat the first-year seasonal profile; years 2 and 3 scale it x2 and x3.1,
+    # marketing scales x2 and x3, fixed costs step per the schedule above.
+    base12 = [380, 460, 540, 600, 640, 720, 800, 880, 950, 980, 1020, 1100]
+    season12 = [1.15, 1.20, 1.15, 1.00, 0.85, 1.10, 1.15, 1.15, 1.10, 0.90, 0.85, 0.90]
+    mkt12 = [8000, 8500, 9000, 9000, 8500, 10000, 11000, 11000, 11000, 9500, 9500, 10500]
+
+    months: list[tuple[str, int, float, float]] = []
+    for m in range(1, 37):
+        i = (m - 1) % 12
+        if m <= 12:
+            base_s, k_mkt = base12[i], 1.0
+        elif m <= 24:
+            base_s, k_mkt = round(base12[i] * 2.0), 2.0
+        else:
+            base_s, k_mkt = round(base12[i] * 3.1), 3.0
+        months.append((f"Мес. {m}", base_s, season12[i], mkt12[i] * k_mkt))
+
+    def fixed_for_month(m: int) -> float:
+        if m <= 6:
+            return fixed_total
+        if m <= 12:
+            return fixed_growth
+        if m <= 24:
+            return fixed_year2
+        return fixed_year3
 
     pnl_rows = []
     free_prev = 0.0
@@ -132,11 +161,12 @@ def compute_model_data() -> dict:
         churned_free = round(free_prev * churn_free)
         free_end = max(0, free_prev + new_signups - churned_free - new_paid)
 
+        fixed_month = fixed_for_month(idx)
         revenue = round(paid_end * price_pro, 2)
         fee_and_tax = round(revenue * (acquiring_rate + tax_rate), 2)
         free_infra_cost = round(free_end * v_free, 2)
         paid_infra_cost = round(paid_end * v_paid, 2)
-        total_expenses = round(fixed_total + mkt_cost + fee_and_tax + free_infra_cost + paid_infra_cost, 2)
+        total_expenses = round(fixed_month + mkt_cost + fee_and_tax + free_infra_cost + paid_infra_cost, 2)
         op_profit = round(revenue - total_expenses, 2)
         cum_op_profit = round(cum_op_profit + op_profit, 2)
         net_with_c0 = round(cum_op_profit - c0_mvp, 2)
@@ -156,7 +186,7 @@ def compute_model_data() -> dict:
             "free_infra_cost": free_infra_cost,
             "paid_infra_cost": paid_infra_cost,
             "mkt_cost": mkt_cost,
-            "fixed_total": fixed_total,
+            "fixed_total": fixed_month,
             "total_expenses": total_expenses,
             "op_profit": op_profit,
             "cum_op_profit": cum_op_profit,
@@ -165,20 +195,24 @@ def compute_model_data() -> dict:
         free_prev = free_end
         paid_prev = paid_end
 
+    year1_rows = pnl_rows[:12]
+    fixed_schedule_12 = [r["fixed_total"] for r in year1_rows]
     unit_margin = price_pro * (1.0 - acquiring_rate - tax_rate) - v_paid
-    # Monthly break-even paid users at annual average free base (~2946) and avg marketing (9625)
-    avg_free = sum(r["free_end"] for r in pnl_rows) / len(pnl_rows)
-    avg_mkt = sum(r["mkt_cost"] for r in pnl_rows) / len(pnl_rows)
-    breakeven_paid = math.ceil((fixed_total + avg_mkt + avg_free * v_free) / unit_margin)
+    # Monthly break-even paid users at annual average free base and avg marketing
+    avg_free = sum(r["free_end"] for r in year1_rows) / len(year1_rows)
+    avg_mkt = sum(r["mkt_cost"] for r in year1_rows) / len(year1_rows)
+    avg_fixed = sum(fixed_schedule_12) / len(fixed_schedule_12)
+    breakeven_paid = math.ceil((avg_fixed + avg_mkt + avg_free * v_free) / unit_margin)
 
     # Sensitivity grid (Price vs Conversion -> Month-12 Paid Users & Year-1 Op Profit)
+    months12 = months[:12]
     sensitivity = []
     for p_test in (199.0, 249.0, 299.0, 349.0):
         for conv_test in (0.025, 0.032, 0.035, 0.05):
             sim = _simulate_cohort_12m(
-                months, p_test, conv_test, conversion_base,
+                months12, p_test, conv_test, conversion_base,
                 churn_free, churn_paid, acquiring_rate, tax_rate,
-                v_free, v_paid, fixed_total,
+                v_free, v_paid, fixed_schedule_12,
             )
             sensitivity.append({
                 "price": p_test,
@@ -193,9 +227,9 @@ def compute_model_data() -> dict:
     churn_sensitivity = []
     for churn_test in (0.04, 0.06, 0.08, 0.10):
         sim = _simulate_cohort_12m(
-            months, price_pro, conversion_new, conversion_base,
+            months12, price_pro, conversion_new, conversion_base,
             churn_free, churn_test, acquiring_rate, tax_rate,
-            v_free, v_paid, fixed_total,
+            v_free, v_paid, fixed_schedule_12,
         )
         churn_sensitivity.append({
             "churn_paid": churn_test,
@@ -207,9 +241,9 @@ def compute_model_data() -> dict:
         })
 
     # Acquiring & 54-FZ fiscalization stress scenarios (basic 3.5% tariff, check fees, VAT on fee)
-    total_paid_user_months = sum(r["paid_end"] for r in pnl_rows)
-    year1_rev_base = round(sum(r["revenue"] for r in pnl_rows), 2)
-    year1_op_base = round(sum(r["op_profit"] for r in pnl_rows), 2)
+    total_paid_user_months = sum(r["paid_end"] for r in year1_rows)
+    year1_rev_base = round(sum(r["revenue"] for r in year1_rows), 2)
+    year1_op_base = round(sum(r["op_profit"] for r in year1_rows), 2)
     acquiring_scenarios = [
         ("Базовый (спецтариф 2,8%, без чека)", acquiring_rate, 0.0, 0.0),
         ("Базовый тариф ЮKassa 3,5% (без чека)", 0.035, 0.0, 0.0),
@@ -220,7 +254,7 @@ def compute_model_data() -> dict:
     acquiring_sensitivity = []
     for label_acq, rate_acq, check_fee, kkt_fixed in acquiring_scenarios:
         mu_acq = price_pro * (1.0 - rate_acq - tax_rate) - v_paid - check_fee
-        n_be_acq = math.ceil((fixed_total + avg_mkt + avg_free * v_free + kkt_fixed) / mu_acq)
+        n_be_acq = math.ceil((avg_fixed + avg_mkt + avg_free * v_free + kkt_fixed) / mu_acq)
         op_acq = round(
             year1_op_base
             - year1_rev_base * (rate_acq - acquiring_rate)
@@ -238,16 +272,37 @@ def compute_model_data() -> dict:
             "year1_op_profit": op_acq,
         })
 
+    def _aggregate(rows: list[dict]) -> dict:
+        return {
+            "revenue": round(sum(r["revenue"] for r in rows), 2),
+            "expenses": round(sum(r["total_expenses"] for r in rows), 2),
+            "op_profit": round(sum(r["op_profit"] for r in rows), 2),
+            "net_with_c0": rows[-1]["net_with_c0"],
+            "paid_end": rows[-1]["paid_end"],
+            "free_end": rows[-1]["free_end"],
+        }
+
+    first_positive_month = next((r["month_num"] for r in pnl_rows if r["op_profit"] > 0), None)
+    peak_row = min(pnl_rows, key=lambda r: r["net_with_c0"])
+    payback_month = next((r["month_num"] for r in pnl_rows if r["net_with_c0"] > 0), None)
+
     return {
         "params": {
             "price_pro": price_pro,
             "acquiring_rate": acquiring_rate,
             "tax_rate": tax_rate,
             "v_paid": v_paid,
+            "v_paid_storage": v_paid_storage,
+            "v_paid_ai": v_paid_ai,
             "v_free": v_free,
+            "v_free_storage": v_free_storage,
+            "v_free_ai": v_free_ai,
             "fixed_infra": fixed_infra,
             "fixed_support": fixed_support,
             "fixed_total": fixed_total,
+            "fixed_growth": fixed_growth,
+            "fixed_year2": fixed_year2,
+            "fixed_year3": fixed_year3,
             "c0_mvp": c0_mvp,
             "conversion_new": conversion_new,
             "conversion_base": conversion_base,
@@ -255,20 +310,35 @@ def compute_model_data() -> dict:
             "churn_paid": churn_paid,
             "avg_free": round(avg_free, 2),
             "avg_mkt": round(avg_mkt, 2),
+            "avg_fixed": round(avg_fixed, 2),
             "unit_margin": round(unit_margin, 2),
             "unit_margin_exact": round(unit_margin, 6),
             "breakeven_paid": breakeven_paid,
         },
-        "pnl_rows": pnl_rows,
+        "pnl_rows": year1_rows,
+        "forecast_rows": pnl_rows,
         "totals": {
-            "total_signups": sum(r["new_signups"] for r in pnl_rows),
-            "m12_free": pnl_rows[-1]["free_end"],
-            "m12_paid": pnl_rows[-1]["paid_end"],
-            "year1_revenue": round(sum(r["revenue"] for r in pnl_rows), 2),
-            "year1_expenses": round(sum(r["total_expenses"] for r in pnl_rows), 2),
-            "year1_op_profit": round(sum(r["op_profit"] for r in pnl_rows), 2),
-            "year1_net_with_c0": pnl_rows[-1]["net_with_c0"],
-            "first_positive_month": next((r["month_num"] for r in pnl_rows if r["op_profit"] > 0), None),
+            "total_signups": sum(r["new_signups"] for r in year1_rows),
+            "m12_free": year1_rows[-1]["free_end"],
+            "m12_paid": year1_rows[-1]["paid_end"],
+            "year1_revenue": round(sum(r["revenue"] for r in year1_rows), 2),
+            "year1_expenses": round(sum(r["total_expenses"] for r in year1_rows), 2),
+            "year1_op_profit": round(sum(r["op_profit"] for r in year1_rows), 2),
+            "year1_net_with_c0": year1_rows[-1]["net_with_c0"],
+            "first_positive_month": first_positive_month,
+            "year2": _aggregate(pnl_rows[12:24]),
+            "year3": _aggregate(pnl_rows[24:36]),
+            "total_36m": {
+                "revenue": round(sum(r["revenue"] for r in pnl_rows), 2),
+                "expenses": round(sum(r["total_expenses"] for r in pnl_rows), 2),
+                "op_profit": round(sum(r["op_profit"] for r in pnl_rows), 2),
+                "net_with_c0": pnl_rows[-1]["net_with_c0"],
+                "m36_free": pnl_rows[-1]["free_end"],
+                "m36_paid": pnl_rows[-1]["paid_end"],
+            },
+            "payback_month": payback_month,
+            "peak_funding": round(-peak_row["net_with_c0"], 2),
+            "peak_funding_month": peak_row["month_num"],
         },
         "sensitivity": sensitivity,
         "churn_sensitivity": churn_sensitivity,
@@ -285,8 +355,8 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
         [Cell("Цена подписки HoldIt Pro"), Cell(p["price_pro"], num_fmt="0.00"), Cell("руб./мес."), Cell("Авторское допущение"), Cell("При курсе ~90–95 руб./долл. США (нояб. 2026) ниже Instapaper ($5.99 ≈ 550–570 руб.) и Readwise ($8.99–$12.99 ≈ 810–1 230 руб.); годовой тариф 2 190 руб./год в базовом P&L не применяется")],
         [Cell("Комиссия эквайринга"), Cell(p["acquiring_rate"], num_fmt="0.0%"), Cell("доля выручки"), Cell("Допущение / спецтариф"), Cell("Специальный/сниженный тариф ЮKassa по картам РФ (2,8%); при базовом тарифе 3,5% и оплате чеков 54-ФЗ/НДС на комиссию издержки выше")],
         [Cell("Налог УСН (Доходы)"), Cell(p["tax_rate"], num_fmt="0.0%"), Cell("доля выручки"), Cell("Подтверждено НК РФ"), Cell("Спецрежим УСН 6% для малого ИТ-проекта")],
-        [Cell("Переменные затраты на платного клиента"), Cell(p["v_paid"], num_fmt="0.00"), Cell("руб./мес."), Cell("Расчёт по тарифам"), Cell("Хранение безлимитного архива, резервирование S3, трафик синхронизации")],
-        [Cell("Переменные затраты на бесплатного клиента"), Cell(p["v_free"], num_fmt="0.00"), Cell("руб./мес."), Cell("Расчёт по тарифам"), Cell("Квота 100 статей (до 50 МБ), парсинг и индекс в БД")],
+        [Cell("Переменные затраты на платного клиента"), Cell(p["v_paid"], num_fmt="0.00"), Cell("руб./мес."), Cell("Расчёт по тарифам"), Cell("Хранение безлимитного архива, резервирование S3, трафик синхронизации (18,00) + модули AI/NLP: суммаризация, тезисы, фоновая индексация (8,00)")],
+        [Cell("Переменные затраты на бесплатного клиента"), Cell(p["v_free"], num_fmt="0.00"), Cell("руб./мес."), Cell("Расчёт по тарифам"), Cell("Квота 100 статей (до 50 МБ), парсинг и индекс в БД (4,00) + фоновые AI/NLP-операции (0,50)")],
         [Cell("Инфраструктура (VPS + БД/S3 + домен)"), Cell(p["fixed_infra"], num_fmt="0.00"), Cell("руб./мес."), Cell("Подтверждено прайсом"), Cell("Selectel/Timeweb VPS 4 vCPU/8 GB (2400) + PostgreSQL/S3 (1600) + домен (250)")],
         [Cell("Поддержка и сопровождение (part-time)"), Cell(p["fixed_support"], num_fmt="0.00"), Cell("руб./мес."), Cell("Авторское допущение"), Cell("Компенсация часов сопровождения командой без штатных окладов")],
         [Cell("Итого постоянные расходы"), Cell(p["fixed_total"], formula="=B7+B8", num_fmt="0.00"), Cell("руб./мес."), Cell("Формула"), Cell("Сумма инфраструктуры и сопровождения")],
@@ -296,6 +366,12 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
         [Cell("Месячный отток платных (Churn Paid)"), Cell(p["churn_paid"], num_fmt="0.0%"), Cell("в месяц"), Cell("Бенчмарк SaaS"), Cell("Средний отток потребительских утилит чтения и заметок")],
         [Cell("Месячный отток бесплатных (Churn Free)"), Cell(p["churn_free"], num_fmt="0.0%"), Cell("в месяц"), Cell("Авторское допущение"), Cell("Потеря активности части бесплатных регистраций")],
         [Cell("Маржинальный доход с 1 Pro-подписки"), Cell(p["unit_margin_exact"], formula="=B2*(1-B3-B4)-B5", num_fmt="0.00"), Cell("руб./мес."), Cell("Формула"), Cell("Выручка за вычетом эквайринга, налога и серверных затрат")],
+        [Cell("Сопровождение: MVP (мес. 1–6)"), Cell(p["fixed_total"], num_fmt="0.00"), Cell("руб./мес."), Cell("Ступенчатый график"), Cell("Инфраструктура 4 250 + part-time сопровождение 8 000")],
+        [Cell("Сопровождение: рост (мес. 7–12)"), Cell(p["fixed_growth"], num_fmt="0.00"), Cell("руб./мес."), Cell("Ступенчатый график"), Cell("Инфраструктура 5 500 + сопровождение 30 000")],
+        [Cell("Сопровождение: 2-й год (мес. 13–24)"), Cell(p["fixed_year2"], num_fmt="0.00"), Cell("руб./мес."), Cell("Ступенчатый график"), Cell("Инфраструктура 7 500 + сопровождение 50 000; маркетинг ×2, поток регистраций ×2")],
+        [Cell("Сопровождение: 3-й год (мес. 25–36)"), Cell(p["fixed_year3"], num_fmt="0.00"), Cell("руб./мес."), Cell("Ступенчатый график"), Cell("Инфраструктура 9 500 + сопровождение 75 000; маркетинг ×3, поток регистраций ×3,1")],
+        [Cell("Срок окупаемости инвестиций"), Cell(model["totals"]["payback_month"], num_fmt="0"), Cell("мес."), Cell("Расчёт Forecast_36M"), Cell("Месяц, в котором накопленный итог с учётом C0 становится положительным")],
+        [Cell("Пиковая потребность в финансировании"), Cell(model["totals"]["peak_funding"], num_fmt="0.00"), Cell("руб."), Cell("Расчёт Forecast_36M"), Cell("Максимальный накопленный кассовый разрыв с учётом C0 (месяц %s)" % model["totals"]["peak_funding_month"])],
     ]
 
     # Sheet 2: TAM_SAM_SOM
@@ -321,6 +397,7 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
     ]
 
     # Sheet 4: Monthly_PnL_12M
+    season_names = ["Сен", "Окт", "Ноя", "Дек", "Янв", "Фев", "Мар", "Апр", "Май", "Июн", "Июл", "Авг"]
     pnl_header = [
         "Месяц", "Сезонность", "Новые регистрации (всего)", "Новые Pro", "Отток Pro",
         "Активные Free", "Активные Pro", "Выручка, руб.",
@@ -346,10 +423,9 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
         cum_formula = f"=O{idx}" if idx == 2 else f"=P{prev_row}+O{idx}"
 
         pnl_sheet.append([
-            Cell(r["label"]),
+            Cell(f'{r["month_num"]} ({season_names[(r["month_num"] - 1) % 12]})'),
             Cell(r["season_k"], num_fmt="0.00"),
-            Cell(r["new_signups"], formula=f"=ROUND({r['base_signups']}*B{idx},0)"),
-            Cell(r["new_paid"], formula=new_paid_formula),
+            Cell(r["new_signups"], formula=f"=ROUND({r['base_signups']}*B{idx},0)"),            Cell(r["new_paid"], formula=new_paid_formula),
             Cell(r["churned_paid"], formula=churn_paid_formula),
             Cell(r["free_end"], formula=free_formula),
             Cell(r["paid_end"], formula=paid_end_formula),
@@ -358,7 +434,7 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
             Cell(r["free_infra_cost"], formula=f"=ROUND(F{idx}*Assumptions!$B$6,2)", num_fmt="0.00"),
             Cell(r["paid_infra_cost"], formula=f"=ROUND(G{idx}*Assumptions!$B$5,2)", num_fmt="0.00"),
             Cell(r["mkt_cost"], num_fmt="0.00"),
-            Cell(r["fixed_total"], formula="=Assumptions!$B$9", num_fmt="0.00"),
+            Cell(r["fixed_total"], num_fmt="0.00"),
             Cell(r["total_expenses"], formula=f"=SUM(I{idx}:M{idx})", num_fmt="0.00"),
             Cell(r["op_profit"], formula=f"=H{idx}-N{idx}", num_fmt="0.00"),
             Cell(r["cum_op_profit"], formula=cum_formula, num_fmt="0.00"),
@@ -386,7 +462,78 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
         Cell(t["year1_net_with_c0"], formula="=Q13", num_fmt="0.00"),
     ])
 
-    # Sheet 5: Sensitivity (Break-even N_be + Price/Conversion + Churn)
+    # Sheet 5: Forecast_36M (three-year plan)
+    fc_sheet = [[Cell(h) for h in pnl_header]]
+    for idx, r in enumerate(model["forecast_rows"], start=2):
+        prev_row = idx - 1
+        free_formula = (
+            f"=MAX(0, C{idx}-D{idx})"
+            if idx == 2
+            else f"=MAX(0, F{prev_row}+C{idx}-ROUND(F{prev_row}*Assumptions!$B$14,0)-D{idx})"
+        )
+        new_paid_formula = (
+            f"=ROUND(C{idx}*Assumptions!$B$11,0)"
+            if idx == 2
+            else f"=ROUND(C{idx}*Assumptions!$B$11+F{prev_row}*Assumptions!$B$12,0)"
+        )
+        churn_paid_formula = "=0" if idx == 2 else f"=ROUND(G{prev_row}*Assumptions!$B$13,0)"
+        paid_end_formula = f"=MAX(0, D{idx}-E{idx})" if idx == 2 else f"=MAX(0, G{prev_row}+D{idx}-E{idx})"
+        cum_formula = f"=O{idx}" if idx == 2 else f"=P{prev_row}+O{idx}"
+
+        fc_sheet.append([
+            Cell(r["label"]),
+            Cell(r["season_k"], num_fmt="0.00"),
+            Cell(r["new_signups"], formula=f"=ROUND({r['base_signups']}*B{idx},0)"),
+            Cell(r["new_paid"], formula=new_paid_formula),
+            Cell(r["churned_paid"], formula=churn_paid_formula),
+            Cell(r["free_end"], formula=free_formula),
+            Cell(r["paid_end"], formula=paid_end_formula),
+            Cell(r["revenue"], formula=f"=ROUND(G{idx}*Assumptions!$B$2,2)", num_fmt="0.00"),
+            Cell(r["fee_and_tax"], formula=f"=ROUND(H{idx}*(Assumptions!$B$3+Assumptions!$B$4),2)", num_fmt="0.00"),
+            Cell(r["free_infra_cost"], formula=f"=ROUND(F{idx}*Assumptions!$B$6,2)", num_fmt="0.00"),
+            Cell(r["paid_infra_cost"], formula=f"=ROUND(G{idx}*Assumptions!$B$5,2)", num_fmt="0.00"),
+            Cell(r["mkt_cost"], num_fmt="0.00"),
+            Cell(r["fixed_total"], num_fmt="0.00"),
+            Cell(r["total_expenses"], formula=f"=SUM(I{idx}:M{idx})", num_fmt="0.00"),
+            Cell(r["op_profit"], formula=f"=H{idx}-N{idx}", num_fmt="0.00"),
+            Cell(r["cum_op_profit"], formula=cum_formula, num_fmt="0.00"),
+            Cell(r["net_with_c0"], formula=f"=P{idx}-Assumptions!$B$10", num_fmt="0.00"),
+        ])
+
+    last = 2 + len(model["forecast_rows"]) - 1
+    t36 = model["totals"]["total_36m"]
+    fc_sheet.append([
+        Cell("Итого за 36 мес."),
+        Cell(""),
+        Cell(sum(r["new_signups"] for r in model["forecast_rows"]), formula=f"=SUM(C2:C{last})"),
+        Cell(sum(r["new_paid"] for r in model["forecast_rows"]), formula=f"=SUM(D2:D{last})"),
+        Cell(sum(r["churned_paid"] for r in model["forecast_rows"]), formula=f"=SUM(E2:E{last})"),
+        Cell(t36["m36_free"], formula=f"=F{last}"),
+        Cell(t36["m36_paid"], formula=f"=G{last}"),
+        Cell(t36["revenue"], formula=f"=SUM(H2:H{last})", num_fmt="0.00"),
+        Cell(sum(r["fee_and_tax"] for r in model["forecast_rows"]), formula=f"=SUM(I2:I{last})", num_fmt="0.00"),
+        Cell(sum(r["free_infra_cost"] for r in model["forecast_rows"]), formula=f"=SUM(J2:J{last})", num_fmt="0.00"),
+        Cell(sum(r["paid_infra_cost"] for r in model["forecast_rows"]), formula=f"=SUM(K2:K{last})", num_fmt="0.00"),
+        Cell(sum(r["mkt_cost"] for r in model["forecast_rows"]), formula=f"=SUM(L2:L{last})", num_fmt="0.00"),
+        Cell(sum(r["fixed_total"] for r in model["forecast_rows"]), formula=f"=SUM(M2:M{last})", num_fmt="0.00"),
+        Cell(t36["expenses"], formula=f"=SUM(N2:N{last})", num_fmt="0.00"),
+        Cell(t36["op_profit"], formula=f"=SUM(O2:O{last})", num_fmt="0.00"),
+        Cell(t36["op_profit"], formula=f"=P{last}", num_fmt="0.00"),
+        Cell(t36["net_with_c0"], formula=f"=Q{last}", num_fmt="0.00"),
+    ])
+
+    y2 = model["totals"]["year2"]
+    y3 = model["totals"]["year3"]
+    fc_sheet.append([Cell("") for _ in range(17)])
+    fc_sheet.append([Cell("Сводка по годам"), Cell("Платных на конец периода"), Cell("Выручка, руб."), Cell("Расходы, руб."), Cell("Операционный результат, руб."), Cell("Накопленный итог с C0, руб.")] + [Cell("") for _ in range(11)])
+    fc_sheet.append([Cell("Год 1 (мес. 1–12)"), Cell(model["totals"]["m12_paid"]), Cell(model["totals"]["year1_revenue"], num_fmt="0.00"), Cell(model["totals"]["year1_expenses"], num_fmt="0.00"), Cell(model["totals"]["year1_op_profit"], num_fmt="0.00"), Cell(model["totals"]["year1_net_with_c0"], num_fmt="0.00")] + [Cell("") for _ in range(11)])
+    fc_sheet.append([Cell("Год 2 (мес. 13–24)"), Cell(y2["paid_end"]), Cell(y2["revenue"], num_fmt="0.00"), Cell(y2["expenses"], num_fmt="0.00"), Cell(y2["op_profit"], num_fmt="0.00"), Cell(y2["net_with_c0"], num_fmt="0.00")] + [Cell("") for _ in range(11)])
+    fc_sheet.append([Cell("Год 3 (мес. 25–36)"), Cell(y3["paid_end"]), Cell(y3["revenue"], num_fmt="0.00"), Cell(y3["expenses"], num_fmt="0.00"), Cell(y3["op_profit"], num_fmt="0.00"), Cell(y3["net_with_c0"], num_fmt="0.00")] + [Cell("") for _ in range(11)])
+    fc_sheet.append([Cell("Итого за 36 мес."), Cell(t36["m36_paid"]), Cell(t36["revenue"], num_fmt="0.00"), Cell(t36["expenses"], num_fmt="0.00"), Cell(t36["op_profit"], num_fmt="0.00"), Cell(t36["net_with_c0"], num_fmt="0.00")] + [Cell("") for _ in range(11)])
+    fc_sheet.append([Cell("") for _ in range(17)])
+    fc_sheet.append([Cell("Первый месяц операционной прибыли"), Cell(model["totals"]["first_positive_month"]), Cell("Срок окупаемости инвестиций, мес."), Cell(model["totals"]["payback_month"]), Cell("Пиковая потребность в финансировании, руб."), Cell(model["totals"]["peak_funding"], num_fmt="0.00")] + [Cell("") for _ in range(11)])
+
+    # Sheet 6: Sensitivity (Break-even N_be + Price/Conversion + Churn)
     avg_free_cost = round(p["avg_free"] * p["v_free"], 2)
     sens_rows: list[list[Cell]] = [
         [
@@ -397,10 +544,10 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
             Cell(""),
         ],
         [
-            Cell("Постоянные расходы в месяц (F_и + F_с)"),
-            Cell(p["fixed_total"], formula="=Assumptions!B9", num_fmt="0.00"),
+            Cell("Средние постоянные расходы за год (F_и + F_с)"),
+            Cell(p["avg_fixed"], formula="=AVERAGE(Monthly_PnL_12M!M2:M13)", num_fmt="0.00"),
             Cell("руб./мес."),
-            Cell("Ссылка на Assumptions!B9"),
+            Cell("Среднее по Monthly_PnL_12M!M2:M13 (ступенчатый график сопровождения)"),
             Cell(""),
         ],
         [
@@ -435,7 +582,7 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
             Cell("Точка операционной безубыточности (N_be)"),
             Cell(p["breakeven_paid"], formula="=ROUNDUP((B2+B3+B5)/B6,0)"),
             Cell("чел."),
-            Cell("Статическая оценка при средних M_avg и N_f_avg; факт выхода в плюс — 9-й мес. (215 Pro)"),
+            Cell("Статическая оценка при средних M_avg и N_f_avg; факт выхода в плюс — 20-й мес. по Forecast_36M"),
             Cell(""),
         ],
         [Cell(""), Cell(""), Cell(""), Cell(""), Cell("")],
@@ -487,7 +634,7 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
                 Cell(tr["revenue"], formula=f"=F{r}*{price_ref}", num_fmt="0.00"),
                 Cell(
                     tr["expenses"],
-                    formula=f"=Assumptions!$B$9+Monthly_PnL_12M!L{pnl_r}+G{r}*(Assumptions!$B$3+Assumptions!$B$4)+E{r}*Assumptions!$B$6+F{r}*Assumptions!$B$5",
+                    formula=f"=Monthly_PnL_12M!M{pnl_r}+Monthly_PnL_12M!L{pnl_r}+G{r}*(Assumptions!$B$3+Assumptions!$B$4)+E{r}*Assumptions!$B$6+F{r}*Assumptions!$B$5",
                     num_fmt="0.00",
                 ),
                 Cell(tr["op_profit"], formula=f"=G{r}-H{r}", num_fmt="0.00"),
@@ -556,6 +703,7 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
         ("TAM_SAM_SOM", tam_rows),
         ("Competitors", comp_rows),
         ("Monthly_PnL_12M", pnl_sheet),
+        ("Forecast_36M", fc_sheet),
         ("Sensitivity", sens_rows),
     ]
 
@@ -673,9 +821,11 @@ if __name__ == "__main__":
     summary_data = {
         "params": model["params"],
         "pnl_rows": model["pnl_rows"],
+        "forecast_rows": model["forecast_rows"],
         "totals": model["totals"],
         "sensitivity": [{k: v for k, v in s.items() if k != "trace"} for s in model["sensitivity"]],
         "churn_sensitivity": [{k: v for k, v in cs.items() if k != "trace"} for cs in model["churn_sensitivity"]],
+        "acquiring_sensitivity": model["acquiring_sensitivity"],
     }
     OUT_SUMMARY_JSON.write_text(json.dumps(summary_data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Wrote {OUT_XLSX} and {OUT_SUMMARY_JSON}")
