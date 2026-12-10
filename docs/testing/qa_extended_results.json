@@ -1,0 +1,345 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-10T07:16:47+00:00",
+    "os": "Windows 11 (10.0.26300)",
+    "python_version": "3.12.3",
+    "chrome_version": "Chrome/158.0.8127.108"
+  },
+  "wcag_contrast": [
+    {
+      "location": "app/index.html (.primary-btn)",
+      "fg": "#ffffff",
+      "bg": "#ff6b4a",
+      "desc": "Кнопка сохранения/действия (13 px)",
+      "ratio": 2.82,
+      "wcag_aa_normal_4_5": false
+    },
+    {
+      "location": "extension/popup.html (.btn-save)",
+      "fg": "#ffffff",
+      "bg": "#ff6b4a",
+      "desc": "Кнопка «Сохранить в библиотеку» (12 px)",
+      "ratio": 2.82,
+      "wcag_aa_normal_4_5": false
+    },
+    {
+      "location": "app/index.html (body текст)",
+      "fg": "#101726",
+      "bg": "#ffffff",
+      "desc": "Основной текст карточек и читалки (14–16 px)",
+      "ratio": 17.91,
+      "wcag_aa_normal_4_5": true
+    },
+    {
+      "location": "app/index.html (.muted подписи)",
+      "fg": "#59616b",
+      "bg": "#ffffff",
+      "desc": "Метки форм и метрики (12 px)",
+      "ratio": 6.27,
+      "wcag_aa_normal_4_5": true
+    },
+    {
+      "location": "app/index.html (.muted на #f7f5ef)",
+      "fg": "#59616b",
+      "bg": "#f7f5ef",
+      "desc": "Вторичный текст на бумажном фоне (13 px)",
+      "ratio": 5.76,
+      "wcag_aa_normal_4_5": true
+    },
+    {
+      "location": "app/index.html (.danger-btn)",
+      "fg": "#991b1b",
+      "bg": "#fee2e2",
+      "desc": "Кнопка «Удалить» (13 px)",
+      "ratio": 6.8,
+      "wcag_aa_normal_4_5": true
+    },
+    {
+      "location": "app/index.html (.secondary-btn)",
+      "fg": "#f7f5ef",
+      "bg": "#101726",
+      "desc": "Тёмная кнопка в форме (13 px)",
+      "ratio": 16.43,
+      "wcag_aa_normal_4_5": true
+    },
+    {
+      "location": "app/index.html (.sync-badge онлайн)",
+      "fg": "#a7f3d0",
+      "bg": "#132c31",
+      "desc": "Индикатор «Онлайн» в шапке (12 px)",
+      "ratio": 11.43,
+      "wcag_aa_normal_4_5": true
+    }
+  ],
+  "highlight_dedup_api": {
+    "first_status": 201,
+    "second_status": 201,
+    "highlights_count_after_retry": 2,
+    "duplicate_created": true
+  },
+  "real_sites_cleaning": [
+    {
+      "name": "MDN IndexedDB",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API",
+      "http_status": 200,
+      "raw_bytes": 156157,
+      "server_title": "IndexedDB API",
+      "server_chars": 4570,
+      "client_title": "IndexedDB API",
+      "client_chars": 4236,
+      "client_words": 651,
+      "client_preview": "IndexedDB API\n\nNote: This feature is available in Web Workers.\n\nIndexedDB is a low-level API for client-side storage of significant amounts of structured data, including files/blobs. This API uses indexes to enable high-",
+      "has_script_tag_leak": false,
+      "parity_diff_chars": 334
+    },
+    {
+      "name": "Python sqlite3 docs",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "http_status": 200,
+      "raw_bytes": 314760,
+      "server_title": "sqlite3 — DB-API 2.0 interface for SQLite databases¶",
+      "server_chars": 72172,
+      "client_title": "sqlite3 — DB-API 2.0 interface for SQLite databases¶",
+      "client_chars": 70572,
+      "client_words": 10471,
+      "client_preview": "Navigation\n\nindex\n\nmodules |\n\nnext |\n\nprevious |\n\nPython »\n\n3.15.3 documentation »\n\nThe Python standard library »\n\nData Persistence »\n\nsqlite3 — DB-API 2.0 interface for SQLite databases\n\n|\n\nTheme Auto Light Dark |\n\nsqli",
+      "has_script_tag_leak": false,
+      "parity_diff_chars": 1600
+    },
+    {
+      "name": "Wikipedia IndexedDB",
+      "url": "https://en.wikipedia.org/wiki/Indexed_Database_API",
+      "http_status": 200,
+      "raw_bytes": 205745,
+      "server_title": "IndexedDB",
+      "server_chars": 10419,
+      "client_title": "IndexedDB",
+      "client_chars": 9650,
+      "client_words": 1303,
+      "client_preview": "IndexedDB\n\nDeutsch\n\nEspañol\n\nFrançais\n\n日本語\n\n한국어\n\nРусский\n\n中文\n\nW3C\n\nGoogle\n\nMicrosoft\n\nMozilla[3]\n\nOracle[4]\n\nAli Alabbas[1]\n\nJoshua Bell[1]\n\nNikunj Mehta Jonas Sicking Eliot Graff Andrei Popescu Jeremy Orlow\n\nNikunj Meht",
+      "has_script_tag_leak": false,
+      "parity_diff_chars": 769
+    }
+  ],
+  "keyboard_tab_check": {
+    "/index.html": [
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "logo",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "header-cta",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "primary-button",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "secondary-button",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      }
+    ],
+    "/app/index.html": [
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "brand",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "toggle-offline",
+        "cls": "ghost-btn",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "sync-now",
+        "cls": "ghost-btn",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "ghost-btn",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "id": "input-url",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "id": "input-title",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "SELECT",
+        "id": "input-type",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "id": "input-tags",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      }
+    ],
+    "/extension/popup.html": [
+      {
+        "tag": "INPUT",
+        "id": "clip-title",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "id": "clip-url",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "INPUT",
+        "id": "clip-tags",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "TEXTAREA",
+        "id": "clip-content",
+        "cls": null,
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "save-btn",
+        "cls": "btn-save",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "flush-btn",
+        "cls": "btn-flush",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "A",
+        "id": null,
+        "cls": "popup-link",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BODY",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(16, 23, 38)",
+        "outlineStyle": "none",
+        "outlineWidth": "3px"
+      }
+    ]
+  },
+  "mid_request_network_drop": {
+    "feedback": "Нет сети: материал сохранён в IndexedDB и поставлен в очередь синхронизации.",
+    "badge": "Офлайн (в очереди: 1)",
+    "queueLen": 1,
+    "titles": [
+      "Mid Drop Article",
+      "HL"
+    ]
+  },
+  "offline_restart_persistence": {
+    "queueLenAfterOnlineSync": 0,
+    "indexedDbCount": 3,
+    "uiCardsCount": 3,
+    "hasPersistArticleInUi": true,
+    "queueLenWhileOffline": 1,
+    "server_synced_titles": [
+      "Persist Across Restart",
+      "Mid Drop Article",
+      "HL"
+    ]
+  }
+}

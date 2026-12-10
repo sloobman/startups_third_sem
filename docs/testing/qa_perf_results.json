@@ -1,0 +1,347 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-10T07:15:46+00:00",
+    "os": "Windows 11 (10.0.26300)",
+    "arch": "AMD64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "physical_cores": 14,
+    "logical_processors": 20,
+    "ram_gb": 15.7,
+    "python_version": "3.12.3",
+    "chrome_version": "Chrome/158.0.8127.108",
+    "volumes_tested": [
+      100,
+      1000,
+      10000
+    ],
+    "sequential_runs": {
+      "100": 35,
+      "1000": 35,
+      "10000": 25,
+      "total": 95
+    },
+    "concurrent_runs_per_volume": {
+      "concurrency": 4,
+      "requests_per_route": 12,
+      "routes": 2,
+      "total_per_volume": 24
+    }
+  },
+  "benchmarks": {
+    "100": {
+      "api": {
+        "get_list_all": {
+          "status": 200,
+          "bytes": 114692,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 172.76,
+          "median_ms": 206.78,
+          "p95_ms": 250.32,
+          "max_ms": 250.32
+        },
+        "get_search_q": {
+          "status": 200,
+          "bytes": 2338,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 232.34,
+          "median_ms": 324.4,
+          "p95_ms": 728.64,
+          "max_ms": 728.64
+        },
+        "get_single_id": {
+          "status": 200,
+          "bytes": 1241,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 230.72,
+          "median_ms": 251.36,
+          "p95_ms": 324.68,
+          "max_ms": 324.68
+        },
+        "post_create": {
+          "status": 201,
+          "bytes": 427,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 228.38,
+          "median_ms": 253.41,
+          "p95_ms": 395.11,
+          "max_ms": 395.11
+        },
+        "patch_archive": {
+          "status": 200,
+          "bytes": 1240,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 233.75,
+          "median_ms": 268.33,
+          "p95_ms": 369.54,
+          "max_ms": 369.54
+        }
+      },
+      "concurrent_api": {
+        "concurrent_get_list_all": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 2507.26,
+          "median_ms": 808.22,
+          "p95_ms": 1045.57,
+          "max_ms": 1066.57
+        },
+        "concurrent_get_search_q": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 2048.4,
+          "median_ms": 681.6,
+          "p95_ms": 691.75,
+          "max_ms": 693.88
+        }
+      },
+      "browser": {
+        "initial_load_and_render_ms": 421.79,
+        "cards_rendered": 107,
+        "search_runs": [
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 0.6,
+            "metrics": "2 из 107 • 0.20 мс"
+          },
+          {
+            "q": "IndexedDB",
+            "total_render_ms": 0.4,
+            "metrics": "100 из 107 • 0.20 мс"
+          },
+          {
+            "q": "Заметка",
+            "total_render_ms": 0.6,
+            "metrics": "5 из 107 • 0.50 мс"
+          },
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 0.1,
+            "metrics": "2 из 107 • 0.10 мс"
+          }
+        ],
+        "reset_full_render_ms": 0.5
+      }
+    },
+    "1000": {
+      "api": {
+        "get_list_all": {
+          "status": 200,
+          "bytes": 1153033,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 298.31,
+          "median_ms": 340.23,
+          "p95_ms": 427.77,
+          "max_ms": 427.77
+        },
+        "get_search_q": {
+          "status": 200,
+          "bytes": 23224,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 295.87,
+          "median_ms": 337.69,
+          "p95_ms": 404.61,
+          "max_ms": 404.61
+        },
+        "get_single_id": {
+          "status": 200,
+          "bytes": 1241,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 223.92,
+          "median_ms": 236.71,
+          "p95_ms": 259.43,
+          "max_ms": 259.43
+        },
+        "post_create": {
+          "status": 201,
+          "bytes": 429,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 236.92,
+          "median_ms": 256.33,
+          "p95_ms": 267.41,
+          "max_ms": 267.41
+        },
+        "patch_archive": {
+          "status": 200,
+          "bytes": 1240,
+          "runs": 7,
+          "concurrency": 1,
+          "min_ms": 230.3,
+          "median_ms": 241.11,
+          "p95_ms": 266.15,
+          "max_ms": 266.15
+        }
+      },
+      "concurrent_api": {
+        "concurrent_get_list_all": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 2314.02,
+          "median_ms": 747.04,
+          "p95_ms": 807.49,
+          "max_ms": 837.81
+        },
+        "concurrent_get_search_q": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 2208.4,
+          "median_ms": 705.46,
+          "p95_ms": 818.39,
+          "max_ms": 835.19
+        }
+      },
+      "browser": {
+        "initial_load_and_render_ms": 365.88,
+        "cards_rendered": 1007,
+        "search_runs": [
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 3.2,
+            "metrics": "20 из 1007 • 1.30 мс"
+          },
+          {
+            "q": "IndexedDB",
+            "total_render_ms": 4.3,
+            "metrics": "1000 из 1007 • 1.30 мс"
+          },
+          {
+            "q": "Заметка",
+            "total_render_ms": 1.1,
+            "metrics": "50 из 1007 • 0.90 мс"
+          },
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 1.2,
+            "metrics": "20 из 1007 • 1.10 мс"
+          }
+        ],
+        "reset_full_render_ms": 2.7
+      }
+    },
+    "10000": {
+      "api": {
+        "get_list_all": {
+          "status": 200,
+          "bytes": 11594880,
+          "runs": 5,
+          "concurrency": 1,
+          "min_ms": 634.79,
+          "median_ms": 683.47,
+          "p95_ms": 695.01,
+          "max_ms": 695.01
+        },
+        "get_search_q": {
+          "status": 200,
+          "bytes": 232930,
+          "runs": 5,
+          "concurrency": 1,
+          "min_ms": 577.15,
+          "median_ms": 609.12,
+          "p95_ms": 709.34,
+          "max_ms": 709.34
+        },
+        "get_single_id": {
+          "status": 200,
+          "bytes": 1241,
+          "runs": 5,
+          "concurrency": 1,
+          "min_ms": 234.1,
+          "median_ms": 235.69,
+          "p95_ms": 251.49,
+          "max_ms": 251.49
+        },
+        "post_create": {
+          "status": 201,
+          "bytes": 431,
+          "runs": 5,
+          "concurrency": 1,
+          "min_ms": 237.42,
+          "median_ms": 248.32,
+          "p95_ms": 264.57,
+          "max_ms": 264.57
+        },
+        "patch_archive": {
+          "status": 200,
+          "bytes": 1240,
+          "runs": 5,
+          "concurrency": 1,
+          "min_ms": 230.11,
+          "median_ms": 236.85,
+          "p95_ms": 283.31,
+          "max_ms": 283.31
+        }
+      },
+      "concurrent_api": {
+        "concurrent_get_list_all": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 8101.28,
+          "median_ms": 2376.85,
+          "p95_ms": 3664.68,
+          "max_ms": 3691.12
+        },
+        "concurrent_get_search_q": {
+          "statuses": [
+            200
+          ],
+          "requests": 12,
+          "concurrency": 4,
+          "wall_ms": 8010.89,
+          "median_ms": 2789.9,
+          "p95_ms": 3437.69,
+          "max_ms": 3494.32
+        }
+      },
+      "browser": {
+        "initial_load_and_render_ms": 2050.39,
+        "cards_rendered": 10005,
+        "search_runs": [
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 37.5,
+            "metrics": "200 из 10005 • 10.10 мс"
+          },
+          {
+            "q": "IndexedDB",
+            "total_render_ms": 50.8,
+            "metrics": "10000 из 10005 • 12.00 мс"
+          },
+          {
+            "q": "Заметка",
+            "total_render_ms": 17.1,
+            "metrics": "500 из 10005 • 12.80 мс"
+          },
+          {
+            "q": "benchmark-needle",
+            "total_render_ms": 14.4,
+            "metrics": "200 из 10005 • 13.40 мс"
+          }
+        ],
+        "reset_full_render_ms": 37.4
+      }
+    }
+  }
+}

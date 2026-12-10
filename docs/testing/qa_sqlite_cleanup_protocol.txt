@@ -1,0 +1,11 @@
+test_01_health_and_clean_db_handle (tests.qa_test_sqlite_cleanup.QASqliteCleanupTestCase.test_01_health_and_clean_db_handle) ... 127.0.0.1 - - [10/Dec/2026 10:17:17] "GET /api/health HTTP/1.1" 200 -
+ok
+test_02_crud_cycle (tests.qa_test_sqlite_cleanup.QASqliteCleanupTestCase.test_02_crud_cycle) ... 127.0.0.1 - - [10/Dec/2026 10:17:17] "POST /api/articles HTTP/1.1" 201 -
+127.0.0.1 - - [10/Dec/2026 10:17:18] "PATCH /api/articles/1 HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 10:17:18] "DELETE /api/articles/1 HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.281s
+
+OK
