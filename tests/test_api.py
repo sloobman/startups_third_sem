@@ -97,11 +97,21 @@ class HoldItApiTestCase(unittest.TestCase):
         self.assertEqual(r_dup.status_code, 200)
         self.assertEqual(r_dup.json()["id"], art["id"])
 
-        # Add highlight
-        hl_payload = {"quote": "IndexedDB stores cleaned articles locally.", "note": "Ключевой тезис", "color": "coral"}
+        # Add highlight (client_id is mandatory for idempotent writes, QA-DEF-03)
+        hl_payload = {
+            "quote": "IndexedDB stores cleaned articles locally.",
+            "note": "Ключевой тезис",
+            "color": "coral",
+            "client_id": "hl-api-03",
+        }
         r_hl = httpx.post(f"{self.base_url}/api/articles/{art['id']}/highlights", json=hl_payload, timeout=5.0)
         self.assertEqual(r_hl.status_code, 201)
         self._record("API-03", "POST", f"/api/articles/{art['id']}/highlights", hl_payload, r_hl)
+
+        # Repeated request with the same client_id must return the stored highlight
+        r_hl_retry = httpx.post(f"{self.base_url}/api/articles/{art['id']}/highlights", json=hl_payload, timeout=5.0)
+        self.assertEqual(r_hl_retry.status_code, 200)
+        self.assertEqual(r_hl_retry.json()["id"], r_hl.json()["id"])
 
         # Search by highlight note and tag
         r_search = httpx.get(f"{self.base_url}/api/articles", params={"q": "Ключевой"}, timeout=5.0)
@@ -157,10 +167,18 @@ class HoldItApiTestCase(unittest.TestCase):
 
         r_hl_404 = httpx.post(
             f"{self.base_url}/api/articles/999999/highlights",
-            json={"quote": "Quote"},
+            json={"quote": "Quote", "client_id": "hl-missing-article"},
             timeout=5.0,
         )
         self.assertEqual(r_hl_404.status_code, 404)
+
+        r_hl_no_cid = httpx.post(
+            f"{self.base_url}/api/articles/999999/highlights",
+            json={"quote": "Quote"},
+            timeout=5.0,
+        )
+        self.assertEqual(r_hl_no_cid.status_code, 422)
+        self.assertIn("client_id", r_hl_no_cid.json()["detail"])
 
         r_tmp = httpx.post(
             f"{self.base_url}/api/articles",

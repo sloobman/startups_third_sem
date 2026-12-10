@@ -7,6 +7,7 @@ interactive UI (/docs), and serves static workspace files safely.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from http import HTTPStatus
@@ -17,7 +18,7 @@ from pathlib import Path
 import re
 import sqlite3
 import threading
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -31,9 +32,39 @@ class _ArticleHTMLCleaner(HTMLParser):
     """Extracts readable text and title while stripping scripts, ads, and nav."""
 
     _SKIP_TAGS = {"script", "style", "noscript", "svg", "iframe", "nav", "footer", "aside", "form"}
+    _SKIP_ROLES = {
+        "navigation",
+        "banner",
+        "contentinfo",
+        "complementary",
+        "search",
+        "menu",
+        "menubar",
+        "dialog",
+        "alertdialog",
+    }
     _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
     _BLOCK_TAGS = {"p", "h1", "h2", "h3", "h4", "li", "blockquote", "pre", "article", "section", "div"}
-    _NOISE_HINTS = ("ad", "ads", "banner", "cookie", "popup", "promo", "sidebar", "subscribe")
+    _NOISE_HINTS = (
+        "ad",
+        "ads",
+        "banner",
+        "cookie",
+        "popup",
+        "promo",
+        "sidebar",
+        "subscribe",
+        "infobox",
+        "navbox",
+        "lang",
+        "languages",
+        "vector",
+        "breadcrumb",
+        "related",
+        "share",
+        "social",
+        "toc",
+    )
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -60,9 +91,12 @@ class _ArticleHTMLCleaner(HTMLParser):
         tag_l = tag.lower()
         attr_map = {k.lower(): (v or "") for k, v in attrs}
         marker = f"{attr_map.get('class', '')} {attr_map.get('id', '')}".lower()
+        role = attr_map.get("role", "").lower()
         is_noise = any(re.search(rf"(?:^|[-_\s]){hint}(?:$|[-_\s])", marker) for hint in self._NOISE_HINTS)
+        is_role_noise = role in self._SKIP_ROLES
+        aria_hidden = attr_map.get("aria-hidden", "").lower() == "true"
 
-        if self._skip_depth > 0 or tag_l in self._SKIP_TAGS or is_noise:
+        if self._skip_depth > 0 or tag_l in self._SKIP_TAGS or is_noise or is_role_noise or aria_hidden:
             if tag_l not in self._VOID_TAGS:
                 self._skip_depth += 1
             return
@@ -174,17 +208,104 @@ class HoldItRepository:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
+    @contextmanager
+    def _db(self) -> Iterator[sqlite3.Connection]:
+        """Open a connection, commit on success, roll back on error and always close it.
+
+        sqlite3.Connection used as a context manager only commits/rolls back; it does not
+        close the handle. Leaving handles open keeps the database file locked on Windows
+        and breaks cleanup of temporary databases (QA-DEF-01).
+        """
+        conn = self._connect()
+        try:
+            yield conn
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
     def _init_db(self) -> None:
         schema = SCHEMA_PATH.read_text(encoding="utf-8")
         with self._lock:
-            with self._connect() as conn:
+            with self._db() as conn:
                 conn.executescript(schema)
+                self._migrate_schema(conn)
+                self._backfill_fts(conn)
 
-    def _row_to_article(self, conn: sqlite3.Connection, row: sqlite3.Row, include_text: bool = True) -> dict[str, Any]:
-        highlights = conn.execute(
-            "SELECT id, article_id, quote, note, color, created_at FROM highlights WHERE article_id = ? ORDER BY id ASC",
-            (row["id"],),
-        ).fetchall()
+    def _migrate_schema(self, conn: sqlite3.Connection) -> None:
+        """Bring older databases up to the current schema."""
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(highlights)").fetchall()}
+        if "client_id" not in columns:
+            conn.execute("ALTER TABLE highlights ADD COLUMN client_id TEXT")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_highlights_client "
+            "ON highlights(article_id, client_id) WHERE client_id IS NOT NULL"
+        )
+
+    def _backfill_fts(self, conn: sqlite3.Connection) -> None:
+        """Fill the full-text index for databases created before it existed."""
+        indexed = conn.execute("SELECT COUNT(*) FROM articles_fts").fetchone()[0]
+        if indexed:
+            return
+        rows = conn.execute("SELECT id, title, url, cleaned_text, tags_json FROM articles").fetchall()
+        for row in rows:
+            self._fts_upsert(conn, row["id"])
+
+    def _fts_upsert(self, conn: sqlite3.Connection, article_id: int) -> None:
+        """Rebuild the search row of one article including its highlights."""
+        conn.execute("DELETE FROM articles_fts WHERE article_id = ?", (article_id,))
+        row = conn.execute(
+            "SELECT id, title, url, cleaned_text, tags_json FROM articles WHERE id = ?",
+            (article_id,),
+        ).fetchone()
+        if not row:
+            return
+        notes = " ".join(
+            f"{h['quote']} {h['note']}"
+            for h in conn.execute(
+                "SELECT quote, note FROM highlights WHERE article_id = ?", (article_id,)
+            ).fetchall()
+        )
+        conn.execute(
+            "INSERT INTO articles_fts (article_id, title, url, body, tags, notes) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                row["id"],
+                row["title"],
+                row["url"],
+                row["cleaned_text"],
+                " ".join(json.loads(row["tags_json"])),
+                notes,
+            ),
+        )
+
+    @staticmethod
+    def _fts_query(raw: str) -> str:
+        """Turn a user query into a safe FTS5 expression (every token is a prefix)."""
+        tokens = re.findall(r"[\w\-]+", raw, flags=re.UNICODE)
+        if not tokens:
+            return '""'
+        return " ".join(f'"{token}"*' for token in tokens)
+
+    def _row_to_article(
+        self,
+        conn: sqlite3.Connection,
+        row: sqlite3.Row,
+        include_text: bool = True,
+        include_highlights: bool = True,
+    ) -> dict[str, Any]:
+        if include_highlights:
+            highlights = conn.execute(
+                "SELECT id, article_id, client_id, quote, note, color, created_at "
+                "FROM highlights WHERE article_id = ? ORDER BY id ASC",
+                (row["id"],),
+            ).fetchall()
+            highlights_count = len(highlights)
+        else:
+            highlights = []
+            highlights_count = row["highlights_count"] if "highlights_count" in row.keys() else 0
+
         data: dict[str, Any] = {
             "id": row["id"],
             "client_id": row["client_id"],
@@ -198,7 +319,7 @@ class HoldItRepository:
             "is_archived": bool(row["is_archived"]),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
-            "highlights_count": len(highlights),
+            "highlights_count": highlights_count,
             "highlights": [dict(h) for h in highlights],
         }
         if include_text:
@@ -206,40 +327,65 @@ class HoldItRepository:
         return data
 
     def health(self) -> dict[str, Any]:
-        with self._connect() as conn:
+        with self._db() as conn:
             count = conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
         return {"status": "ok", "db": "sqlite", "articles_count": count}
 
-    def list_articles(self, query: str = "", tag: str = "", content_type: str = "") -> list[dict[str, Any]]:
-        with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM articles ORDER BY id DESC").fetchall()
-            items = [self._row_to_article(conn, r, include_text=True) for r in rows]
+    def list_articles(
+        self,
+        query: str = "",
+        tag: str = "",
+        content_type: str = "",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Return one page of articles and the total number of matches.
 
-        q_norm = query.strip().lower()
-        tag_norm = tag.strip().lower()
+        Filtering, search and counting are executed by SQLite. Full-text search uses the
+        FTS5 index, so the previous Python-side scan of every article (QA-DEF-05) is gone.
+        """
+        where: list[str] = []
+        params: list[Any] = []
+
         type_norm = content_type.strip().lower()
+        if type_norm:
+            where.append("a.content_type = ?")
+            params.append(type_norm)
 
-        filtered: list[dict[str, Any]] = []
-        for item in items:
-            if type_norm and item["content_type"] != type_norm:
-                continue
-            if tag_norm and not any(t.lower() == tag_norm for t in item["tags"]):
-                continue
-            if q_norm:
-                haystack = " ".join([
-                    item["title"],
-                    item["url"],
-                    item["cleaned_text"],
-                    " ".join(item["tags"]),
-                    " ".join(f"{h['quote']} {h['note']}" for h in item["highlights"]),
-                ]).lower()
-                if q_norm not in haystack:
-                    continue
-            filtered.append(item)
-        return filtered
+        tag_norm = tag.strip().lower()
+        if tag_norm:
+            where.append("a.tags_json LIKE ?")
+            params.append(f'%"{tag_norm}"%')
+
+        query_text = query.strip()
+        if query_text:
+            where.append("a.id IN (SELECT article_id FROM articles_fts WHERE articles_fts MATCH ?)")
+            params.append(self._fts_query(query_text))
+
+        where_sql = f" WHERE {' AND '.join(where)}" if where else ""
+        limit = max(1, min(int(limit), 200))
+        offset = max(0, int(offset))
+
+        with self._db() as conn:
+            total = conn.execute(f"SELECT COUNT(*) FROM articles a{where_sql}", params).fetchone()[0]
+            rows = conn.execute(
+                f"""
+                SELECT a.*,
+                       (SELECT COUNT(*) FROM highlights h WHERE h.article_id = a.id) AS highlights_count
+                FROM articles a{where_sql}
+                ORDER BY a.id DESC
+                LIMIT ? OFFSET ?
+                """,
+                params + [limit, offset],
+            ).fetchall()
+            items = [
+                self._row_to_article(conn, row, include_text=False, include_highlights=False)
+                for row in rows
+            ]
+        return items, int(total)
 
     def get_article(self, article_id: int) -> dict[str, Any] | None:
-        with self._connect() as conn:
+        with self._db() as conn:
             row = conn.execute("SELECT * FROM articles WHERE id = ?", (article_id,)).fetchone()
             return self._row_to_article(conn, row, include_text=True) if row else None
 
@@ -277,7 +423,7 @@ class HoldItRepository:
         now = utc_now_iso()
 
         with self._lock:
-            with self._connect() as conn:
+            with self._db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 if client_id:
                     existing = conn.execute("SELECT * FROM articles WHERE client_id = ?", (client_id,)).fetchone()
@@ -295,11 +441,12 @@ class HoldItRepository:
                      json.dumps(tags, ensure_ascii=False), words, minutes, now, now),
                 )
                 row = conn.execute("SELECT * FROM articles WHERE id = ?", (cur.lastrowid,)).fetchone()
+                self._fts_upsert(conn, cur.lastrowid)
                 return self._row_to_article(conn, row), True
 
     def update_article(self, article_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
         with self._lock:
-            with self._connect() as conn:
+            with self._db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 row = conn.execute("SELECT * FROM articles WHERE id = ?", (article_id,)).fetchone()
                 if not row:
@@ -330,16 +477,25 @@ class HoldItRepository:
                     (title, tags_json, is_archived, now, article_id),
                 )
                 updated = conn.execute("SELECT * FROM articles WHERE id = ?", (article_id,)).fetchone()
+                self._fts_upsert(conn, article_id)
                 return self._row_to_article(conn, updated)
 
     def delete_article(self, article_id: int) -> bool:
         with self._lock:
-            with self._connect() as conn:
+            with self._db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 cur = conn.execute("DELETE FROM articles WHERE id = ?", (article_id,))
+                conn.execute("DELETE FROM articles_fts WHERE article_id = ?", (article_id,))
                 return cur.rowcount > 0
 
-    def add_highlight(self, article_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+    def add_highlight(
+        self, article_id: int, payload: dict[str, Any]
+    ) -> tuple[dict[str, Any], bool] | None:
+        """Insert a highlight idempotently.
+
+        client_id is mandatory: a repeated request with the same client_id returns the
+        stored highlight instead of creating a duplicate (QA-DEF-03).
+        """
         quote = str(payload.get("quote") or "").strip()
         if not quote:
             raise ValueError("Поле quote не может быть пустым.")
@@ -347,20 +503,36 @@ class HoldItRepository:
         color = str(payload.get("color") or "coral").strip().lower()
         if color not in ALLOWED_COLORS:
             raise ValueError("Недопустимый цвет выделения; ожидается coral, amber или mint.")
+
+        client_id = payload.get("client_id")
+        client_id = str(client_id).strip() if client_id is not None else ""
+        if not client_id:
+            raise ValueError("Поле client_id обязательно для идемпотентного сохранения выделения.")
+
         now = utc_now_iso()
 
         with self._lock:
-            with self._connect() as conn:
+            with self._db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 article = conn.execute("SELECT id FROM articles WHERE id = ?", (article_id,)).fetchone()
                 if not article:
                     return None
+
+                existing = conn.execute(
+                    "SELECT * FROM highlights WHERE article_id = ? AND client_id = ?",
+                    (article_id, client_id),
+                ).fetchone()
+                if existing:
+                    return dict(existing), False
+
                 cur = conn.execute(
-                    "INSERT INTO highlights (article_id, quote, note, color, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (article_id, quote, note, color, now),
+                    "INSERT INTO highlights (article_id, client_id, quote, note, color, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (article_id, client_id, quote, note, color, now),
                 )
                 row = conn.execute("SELECT * FROM highlights WHERE id = ?", (cur.lastrowid,)).fetchone()
-                return dict(row)
+                self._fts_upsert(conn, article_id)
+                return dict(row), True
 
 
 def build_openapi_spec() -> dict[str, Any]:
@@ -637,12 +809,23 @@ class HoldItRequestHandler(SimpleHTTPRequestHandler):
             return
         if path == "/api/articles":
             qs = parse_qs(parsed.query)
-            items = self.repo.list_articles(
+            try:
+                limit = int(qs.get("limit", ["50"])[0])
+                offset = int(qs.get("offset", ["0"])[0])
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"detail": "Параметры limit и offset должны быть числами."})
+                return
+            items, total = self.repo.list_articles(
                 query=qs.get("q", [""])[0],
                 tag=qs.get("tag", [""])[0],
                 content_type=qs.get("type", [""])[0],
+                limit=limit,
+                offset=offset,
             )
-            self._send_json(HTTPStatus.OK, {"items": items, "total": len(items)})
+            self._send_json(
+                HTTPStatus.OK,
+                {"items": items, "total": total, "limit": max(1, min(limit, 200)), "offset": max(0, offset)},
+            )
             return
         match = re.fullmatch(r"/api/articles/(\d+)", path)
         if match:
@@ -688,14 +871,15 @@ class HoldItRequestHandler(SimpleHTTPRequestHandler):
         match = re.fullmatch(r"/api/articles/(\d+)/highlights", path)
         if match:
             try:
-                highlight = self.repo.add_highlight(int(match.group(1)), payload)
+                result = self.repo.add_highlight(int(match.group(1)), payload)
             except ValueError as exc:
                 self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"detail": str(exc)})
                 return
-            if not highlight:
+            if not result:
                 self._send_json(HTTPStatus.NOT_FOUND, {"detail": "Материал не найден."})
                 return
-            self._send_json(HTTPStatus.CREATED, highlight)
+            highlight, created = result
+            self._send_json(HTTPStatus.CREATED if created else HTTPStatus.OK, highlight)
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"detail": "Маршрут не найден."})

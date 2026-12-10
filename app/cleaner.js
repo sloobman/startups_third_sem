@@ -5,7 +5,34 @@
  */
 
 const NOISE_TAGS = "script, style, noscript, svg, iframe, nav, footer, aside, form";
-const NOISE_RE = /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe)(?:$|[-\s_])/i;
+// role-based and domain-specific containers leaked by real sites (QA-DEF-04):
+// Wikipedia language panels, infoboxes, docs navigation, breadcrumbs, share bars.
+const NOISE_ROLES = "navigation, banner, contentinfo, complementary, search, menu, menubar, dialog, alertdialog";
+const NOISE_SELECTORS = [
+  "[role='navigation']",
+  "[role='banner']",
+  "[role='contentinfo']",
+  "[role='complementary']",
+  "[role='search']",
+  "[role='menu']",
+  "[role='menubar']",
+  "[aria-hidden='true']",
+  ".infobox",
+  "table.infobox",
+  ".navbox",
+  "#p-lang",
+  ".vector-menu",
+  ".vector-toc",
+  ".language-list",
+  ".lang-list",
+  ".breadcrumb",
+  ".breadcrumbs",
+  ".share-bar",
+  ".social-share",
+  "[class*='related-posts']"
+].join(", ");
+const NOISE_RE =
+  /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|vector|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
 
 export function cleanArticleInput(rawInput, fallbackTitle = "") {
   const input = String(rawInput || "").trim();
@@ -19,6 +46,10 @@ export function cleanArticleInput(rawInput, fallbackTitle = "") {
   if (input.includes("<") && input.includes(">")) {
     const doc = new DOMParser().parseFromString(input, "text/html");
     doc.querySelectorAll(NOISE_TAGS).forEach((el) => el.remove());
+    doc.querySelectorAll(NOISE_SELECTORS).forEach((el) => el.remove());
+    doc.body?.querySelectorAll(`[role]`).forEach((el) => {
+      if (NOISE_ROLES.split(", ").includes(el.getAttribute("role") || "")) el.remove();
+    });
     if (doc.body) {
       doc.body.querySelectorAll("*").forEach((el) => {
         const className = typeof el.className === "string" ? el.className : "";

@@ -1,9 +1,38 @@
 (() => {
   const NOISE_TAGS = "script, style, noscript, svg, iframe, nav, footer, aside, form";
-  const NOISE_RE = /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe)(?:$|[-\s_])/i;
+  // Keep the extension parser identical to app/cleaner.js and api/server.py (QA-DEF-04).
+  const NOISE_ROLES = "navigation, banner, contentinfo, complementary, search, menu, menubar, dialog, alertdialog";
+  const NOISE_SELECTORS = [
+    "[role='navigation']",
+    "[role='banner']",
+    "[role='contentinfo']",
+    "[role='complementary']",
+    "[role='search']",
+    "[role='menu']",
+    "[role='menubar']",
+    "[aria-hidden='true']",
+    ".infobox",
+    "table.infobox",
+    ".navbox",
+    "#p-lang",
+    ".vector-menu",
+    ".vector-toc",
+    ".language-list",
+    ".lang-list",
+    ".breadcrumb",
+    ".breadcrumbs",
+    ".share-bar",
+    ".social-share"
+  ].join(", ");
+  const NOISE_RE =
+    /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|vector|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
 
   const clone = document.body.cloneNode(true);
   clone.querySelectorAll(NOISE_TAGS).forEach((n) => n.remove());
+  clone.querySelectorAll(NOISE_SELECTORS).forEach((n) => n.remove());
+  clone.querySelectorAll("[role]").forEach((n) => {
+    if (NOISE_ROLES.split(", ").includes(n.getAttribute("role") || "")) n.remove();
+  });
   clone.querySelectorAll("*").forEach((el) => {
     const className = typeof el.className === "string" ? el.className : "";
     const marker = `${className} ${el.id || ""}`;

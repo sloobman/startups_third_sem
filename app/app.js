@@ -114,8 +114,8 @@ function parseTags(raw) {
   return Array.from(new Set(String(raw || "").split(",").map((t) => t.trim()).filter(Boolean)));
 }
 
-function makeClientId() {
-  return `cli-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+function makeClientId(prefix = "cli") {
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
 async function fetchJson(url, options = {}) {
@@ -520,7 +520,8 @@ els.highlightForm.addEventListener("submit", async (event) => {
   if (!article || !quote) return;
 
   setHighlightFeedback("");
-  const payload = { quote, note, color: "coral" };
+  const highlightClientId = makeClientId("hl");
+  const payload = { quote, note, color: "coral", client_id: highlightClientId };
   if (isNetworkAllowed() && article.id) {
     try {
       await fetchJson(`/api/articles/${article.id}/highlights`, {

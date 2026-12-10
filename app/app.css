@@ -123,7 +123,8 @@ textarea:focus-visible {
 
 .primary-btn {
   background: var(--accent);
-  color: var(--white);
+  /* Тёмный текст на коралловом фоне: 5,5 : 1 вместо 2,82 : 1 с белым (QA-DEF-02). */
+  color: #1f1300;
 }
 
 .secondary-btn {

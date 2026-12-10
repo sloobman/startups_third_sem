@@ -108,7 +108,8 @@ body {
 
 .btn-save {
   background: var(--accent);
-  color: #ffffff;
+  /* Тёмный текст на коралловом фоне: 5,5 : 1 вместо 2,82 : 1 с белым (QA-DEF-02). */
+  color: #1f1300;
 }
 
 .btn-flush {
