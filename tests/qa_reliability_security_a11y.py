@@ -33,20 +33,9 @@ if str(PROJECT_ROOT) not in sys.path:
 from api.server import HoldItRepository, clean_html_content, create_app_server
 from tests.e2e_browser import SimpleCDPClient
 
-ORIG_CONNECT = HoldItRepository._connect
-
-
-@contextmanager
-def _managed_connect(self):
-    conn = ORIG_CONNECT(self)
-    try:
-        with conn:
-            yield conn
-    finally:
-        conn.close()
-
-
-HoldItRepository._connect = _managed_connect  # type: ignore[method-assign]
+# В v0.2 здесь подменялся HoldItRepository._connect() обёрткой, закрывающей соединение.
+# Начиная с v0.3 закрытие встроено в HoldItRepository._db(), поэтому подмена удалена:
+# иначе она ломает штатный код и маскирует регрессию.
 
 
 def find_chrome_binary() -> str:
@@ -115,10 +104,33 @@ def contrast_ratio(fg: str, bg: str) -> float:
     return round((hi + 0.05) / (lo + 0.05), 2)
 
 
+def _css_value(css_path: Path, pattern: str, fallback: str) -> str:
+    """Read the first matching colour from a stylesheet instead of assuming it."""
+    import re
+
+    source = css_path.read_text(encoding="utf-8")
+    match = re.search(pattern, source)
+    return match.group(1) if match else fallback
+
+
+def _button_color(css_path: Path, selector: str, fallback: str = "#ffffff") -> str:
+    import re
+
+    source = css_path.read_text(encoding="utf-8")
+    for block in re.finditer(rf"{re.escape(selector)}\s*\{{([^}}]*)\}}", source):
+        color = re.search(r"(?<!-)color:\s*(#[0-9a-fA-F]{3,8})", block.group(1))
+        if color:
+            return color.group(1)
+    return fallback
+
+
 def check_wcag_contrast() -> list[dict]:
+    css_app = PROJECT_ROOT / "app" / "app.css"
+    css_popup = PROJECT_ROOT / "extension" / "popup.css"
+    accent = _css_value(css_app, r"--accent:\s*(#[0-9a-fA-F]{3,8})", "#ff6b4a")
     pairs = [
-        ("app/index.html (.primary-btn)", "#ffffff", "#ff6b4a", "Кнопка сохранения/действия (13 px)"),
-        ("extension/popup.html (.btn-save)", "#ffffff", "#ff6b4a", "Кнопка «Сохранить в библиотеку» (12 px)"),
+        ("app/index.html (.primary-btn)", _button_color(css_app, ".primary-btn"), accent, "Кнопка сохранения/действия (13 px)"),
+        ("extension/popup.html (.btn-save)", _button_color(css_popup, ".btn-save"), accent, "Кнопка «Сохранить в библиотеку» (12 px)"),
         ("app/index.html (body текст)", "#101726", "#ffffff", "Основной текст карточек и читалки (14–16 px)"),
         ("app/index.html (.muted подписи)", "#59616b", "#ffffff", "Метки форм и метрики (12 px)"),
         ("app/index.html (.muted на #f7f5ef)", "#59616b", "#f7f5ef", "Вторичный текст на бумажном фоне (13 px)"),

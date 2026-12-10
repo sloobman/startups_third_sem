@@ -29,10 +29,12 @@ const NOISE_SELECTORS = [
   ".breadcrumbs",
   ".share-bar",
   ".social-share",
+  ".sphinxsidebar",
+  ".sphinxsidebarwrapper",
   "[class*='related-posts']"
 ].join(", ");
 const NOISE_RE =
-  /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|vector|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
+  /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
 
 export function cleanArticleInput(rawInput, fallbackTitle = "") {
   const input = String(rawInput || "").trim();

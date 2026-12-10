@@ -22,10 +22,12 @@
     ".breadcrumb",
     ".breadcrumbs",
     ".share-bar",
-    ".social-share"
+    ".social-share",
+    ".sphinxsidebar",
+    ".sphinxsidebarwrapper"
   ].join(", ");
   const NOISE_RE =
-    /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|vector|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
+    /(?:^|[-\s_])(ad|ads|banner|cookie|popup|promo|sidebar|subscribe|infobox|navbox|lang|languages|breadcrumb|related|share|social|toc)(?:$|[-\s_])/i;
 
   const clone = document.body.cloneNode(true);
   clone.querySelectorAll(NOISE_TAGS).forEach((n) => n.remove());

@@ -1,26 +1,26 @@
 {
   "metadata": {
-    "timestamp_utc": "2026-12-10T07:16:47+00:00",
-    "os": "Windows 11 (10.0.26300)",
-    "python_version": "3.12.3",
-    "chrome_version": "Chrome/158.0.8127.108"
+    "timestamp_utc": "2026-12-10T17:33:16+00:00",
+    "os": "Windows 10 (10.0.26300)",
+    "python_version": "3.11.3",
+    "chrome_version": "Chrome/158.0.8127.37"
   },
   "wcag_contrast": [
     {
       "location": "app/index.html (.primary-btn)",
-      "fg": "#ffffff",
+      "fg": "#1f1300",
       "bg": "#ff6b4a",
       "desc": "Кнопка сохранения/действия (13 px)",
-      "ratio": 2.82,
-      "wcag_aa_normal_4_5": false
+      "ratio": 6.47,
+      "wcag_aa_normal_4_5": true
     },
     {
       "location": "extension/popup.html (.btn-save)",
-      "fg": "#ffffff",
+      "fg": "#1f1300",
       "bg": "#ff6b4a",
       "desc": "Кнопка «Сохранить в библиотеку» (12 px)",
-      "ratio": 2.82,
-      "wcag_aa_normal_4_5": false
+      "ratio": 6.47,
+      "wcag_aa_normal_4_5": true
     },
     {
       "location": "app/index.html (body текст)",
@@ -72,10 +72,10 @@
     }
   ],
   "highlight_dedup_api": {
-    "first_status": 201,
-    "second_status": 201,
-    "highlights_count_after_retry": 2,
-    "duplicate_created": true
+    "first_status": 422,
+    "second_status": 422,
+    "highlights_count_after_retry": 0,
+    "duplicate_created": false
   },
   "real_sites_cleaning": [
     {
@@ -98,93 +98,93 @@
       "http_status": 200,
       "raw_bytes": 314760,
       "server_title": "sqlite3 — DB-API 2.0 interface for SQLite databases¶",
-      "server_chars": 72172,
+      "server_chars": 70649,
       "client_title": "sqlite3 — DB-API 2.0 interface for SQLite databases¶",
-      "client_chars": 70572,
-      "client_words": 10471,
-      "client_preview": "Navigation\n\nindex\n\nmodules |\n\nnext |\n\nprevious |\n\nPython »\n\n3.15.3 documentation »\n\nThe Python standard library »\n\nData Persistence »\n\nsqlite3 — DB-API 2.0 interface for SQLite databases\n\n|\n\nTheme Auto Light Dark |\n\nsqli",
+      "client_chars": 67289,
+      "client_words": 9992,
+      "client_preview": "sqlite3 — DB-API 2.0 interface for SQLite databases¶\n\nSource code: Lib/sqlite3/\n\nSQLite is a C library that provides a lightweight disk-based database that doesn’t require a separate server process and allows accessing t",
       "has_script_tag_leak": false,
-      "parity_diff_chars": 1600
+      "parity_diff_chars": 3360
     },
     {
       "name": "Wikipedia IndexedDB",
       "url": "https://en.wikipedia.org/wiki/Indexed_Database_API",
       "http_status": 200,
-      "raw_bytes": 205745,
-      "server_title": "IndexedDB",
-      "server_chars": 10419,
+      "raw_bytes": 205751,
+      "server_title": "",
+      "server_chars": 0,
       "client_title": "IndexedDB",
-      "client_chars": 9650,
-      "client_words": 1303,
-      "client_preview": "IndexedDB\n\nDeutsch\n\nEspañol\n\nFrançais\n\n日本語\n\n한국어\n\nРусский\n\n中文\n\nW3C\n\nGoogle\n\nMicrosoft\n\nMozilla[3]\n\nOracle[4]\n\nAli Alabbas[1]\n\nJoshua Bell[1]\n\nNikunj Mehta Jonas Sicking Eliot Graff Andrei Popescu Jeremy Orlow\n\nNikunj Meht",
+      "client_chars": 4473,
+      "client_words": 632,
+      "client_preview": "IndexedDB\n\nThe Indexed Database API (commonly referred to as IndexedDB) is a JavaScript application programming interface (API) provided by web browsers for managing a NoSQL database of objects. It is a standard maintain",
       "has_script_tag_leak": false,
-      "parity_diff_chars": 769
+      "parity_diff_chars": 4473
     }
   ],
   "keyboard_tab_check": {
     "/index.html": [
       {
-        "tag": "A",
-        "id": null,
-        "cls": "logo",
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
-        "outlineWidth": "3px"
-      },
-      {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
         "cls": null,
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
         "cls": null,
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
         "cls": null,
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
         "cls": null,
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
-        "cls": "header-cta",
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "cls": null,
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
-        "cls": "primary-button",
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "cls": null,
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       },
       {
-        "tag": "A",
+        "tag": "BODY",
         "id": null,
-        "cls": "secondary-button",
-        "outlineColor": "rgb(255, 107, 74)",
-        "outlineStyle": "solid",
+        "cls": null,
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
+        "outlineWidth": "3px"
+      },
+      {
+        "tag": "BODY",
+        "id": null,
+        "cls": null,
+        "outlineColor": "rgb(247, 245, 239)",
+        "outlineStyle": "none",
         "outlineWidth": "3px"
       }
     ],
@@ -223,7 +223,7 @@
       },
       {
         "tag": "INPUT",
-        "id": "input-url",
+        "id": "auth-email",
         "cls": null,
         "outlineColor": "rgb(255, 107, 74)",
         "outlineStyle": "solid",
@@ -231,24 +231,24 @@
       },
       {
         "tag": "INPUT",
-        "id": "input-title",
+        "id": "auth-password",
         "cls": null,
         "outlineColor": "rgb(255, 107, 74)",
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
       {
-        "tag": "SELECT",
-        "id": "input-type",
-        "cls": null,
+        "tag": "BUTTON",
+        "id": "auth-login",
+        "cls": "ghost-btn",
         "outlineColor": "rgb(255, 107, 74)",
         "outlineStyle": "solid",
         "outlineWidth": "3px"
       },
       {
-        "tag": "INPUT",
-        "id": "input-tags",
-        "cls": null,
+        "tag": "BUTTON",
+        "id": "auth-register",
+        "cls": "ghost-btn",
         "outlineColor": "rgb(255, 107, 74)",
         "outlineStyle": "solid",
         "outlineWidth": "3px"
@@ -312,11 +312,11 @@
         "outlineWidth": "3px"
       },
       {
-        "tag": "BODY",
-        "id": null,
+        "tag": "INPUT",
+        "id": "clip-title",
         "cls": null,
-        "outlineColor": "rgb(16, 23, 38)",
-        "outlineStyle": "none",
+        "outlineColor": "rgb(255, 107, 74)",
+        "outlineStyle": "solid",
         "outlineWidth": "3px"
       }
     ]

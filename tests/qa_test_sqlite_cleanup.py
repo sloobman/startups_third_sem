@@ -1,12 +1,15 @@
 """Independent QA verification of SQLite connection lifecycle (WinError 32 root-cause & fix).
 
 Usage (from repository root):
-    python -m unittest tests/qa_test_sqlite_cleanup.py -v
+    python -m unittest tests.qa_test_sqlite_cleanup.py -v
+
+История: в v0.2 тест подменял HoldItRepository._connect() обёрткой, закрывающей соединение,
+потому что в api/server.py соединения не закрывались. Исправление перенесено в сам репозиторий
+(HoldItRepository._db()), поэтому подмена больше не нужна и тест проверяет штатный код.
 """
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 import gc
 from pathlib import Path
 import sys
@@ -28,20 +31,9 @@ class QASqliteCleanupTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmpdir = tempfile.TemporaryDirectory()
+        cls._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls._db_path = Path(cls._tmpdir.name) / "qa_clean_teardown.db"
-        cls._orig_connect = HoldItRepository._connect
-
-        @contextmanager
-        def managed_connect(self):
-            conn = cls._orig_connect(self)
-            try:
-                with conn:
-                    yield conn
-            finally:
-                conn.close()
-
-        HoldItRepository._connect = managed_connect  # type: ignore[method-assign]
+        # Штатный код: соединения закрываются в HoldItRepository._db(), без подмены.
         cls.server = create_app_server("127.0.0.1", 0, cls._db_path)
         cls.port = cls.server.server_address[1]
         cls.base_url = f"http://127.0.0.1:{cls.port}"
@@ -52,8 +44,8 @@ class QASqliteCleanupTestCase(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.server.shutdown()
         cls.server.server_close()
-        HoldItRepository._connect = cls._orig_connect  # type: ignore[method-assign]
         gc.collect()
+        # Удаление каталога с БД — именно та операция, которая падала с WinError 32.
         cls._tmpdir.cleanup()
 
     def test_01_health_and_clean_db_handle(self) -> None:

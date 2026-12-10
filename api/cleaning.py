@@ -28,6 +28,8 @@ class _ArticleHTMLCleaner(HTMLParser):
     }
     _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
     _BLOCK_TAGS = {"p", "h1", "h2", "h3", "h4", "li", "blockquote", "pre", "article", "section", "div"}
+    # Оболочка документа и основной контент не могут быть «шумом» по имени класса.
+    _SHELL_TAGS = {"html", "body", "head", "main", "article", "title"}
     _NOISE_HINTS = (
         "ad",
         "ads",
@@ -41,14 +43,23 @@ class _ArticleHTMLCleaner(HTMLParser):
         "navbox",
         "lang",
         "languages",
-        "vector",
         "breadcrumb",
         "related",
         "share",
         "social",
         "toc",
     )
-
+    # Отличительные имена контейнеров реальных сайтов, которые не ловятся по границам слов.
+    _NOISE_SUBSTRINGS = (
+        "sphinxsidebar",
+        "vector-menu",
+        "vector-toc",
+        "infobox",
+        "navbox",
+        "p-lang",
+        "mw-editsection",
+        "breadcrumb",
+    )
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._skip_depth = 0
@@ -76,8 +87,16 @@ class _ArticleHTMLCleaner(HTMLParser):
         marker = f"{attr_map.get('class', '')} {attr_map.get('id', '')}".lower()
         role = attr_map.get("role", "").lower()
         is_noise = any(re.search(rf"(?:^|[-_\s]){hint}(?:$|[-_\s])", marker) for hint in self._NOISE_HINTS)
+        is_noise = is_noise or any(sig in marker for sig in self._NOISE_SUBSTRINGS)
         is_role_noise = role in self._SKIP_ROLES
         aria_hidden = attr_map.get("aria-hidden", "").lower() == "true"
+
+        if tag_l in self._SHELL_TAGS:
+            # Классы <html>/<body> содержат служебные токены вроде vector-toc-available:
+            # по ним нельзя удалять оболочку документа или основной контент.
+            is_noise = False
+            is_role_noise = False
+            aria_hidden = False
 
         if self._skip_depth > 0 or tag_l in self._SKIP_TAGS or is_noise or is_role_noise or aria_hidden:
             if tag_l not in self._VOID_TAGS:
