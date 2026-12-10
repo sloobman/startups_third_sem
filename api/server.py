@@ -17,159 +17,22 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import threading
 from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    # Allows `python api/server.py` in addition to `python -m api.server`.
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from api.cleaning import clean_html_content, compute_reading_metrics  # noqa: E402
+
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "holdit.db"
 ALLOWED_TYPES = {"article", "post", "pdf"}
 ALLOWED_COLORS = {"coral", "amber", "mint"}
-
-
-class _ArticleHTMLCleaner(HTMLParser):
-    """Extracts readable text and title while stripping scripts, ads, and nav."""
-
-    _SKIP_TAGS = {"script", "style", "noscript", "svg", "iframe", "nav", "footer", "aside", "form"}
-    _SKIP_ROLES = {
-        "navigation",
-        "banner",
-        "contentinfo",
-        "complementary",
-        "search",
-        "menu",
-        "menubar",
-        "dialog",
-        "alertdialog",
-    }
-    _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
-    _BLOCK_TAGS = {"p", "h1", "h2", "h3", "h4", "li", "blockquote", "pre", "article", "section", "div"}
-    _NOISE_HINTS = (
-        "ad",
-        "ads",
-        "banner",
-        "cookie",
-        "popup",
-        "promo",
-        "sidebar",
-        "subscribe",
-        "infobox",
-        "navbox",
-        "lang",
-        "languages",
-        "vector",
-        "breadcrumb",
-        "related",
-        "share",
-        "social",
-        "toc",
-    )
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self._skip_depth = 0
-        self._article_depth = 0
-        self._main_depth = 0
-        self._in_title = False
-        self._in_h1 = False
-        self._h1_captured = False
-        self.title_parts: list[str] = []
-        self._h1_parts: list[str] = []
-        self._body_chunks: list[str] = []
-        self._article_chunks: list[str] = []
-        self._main_chunks: list[str] = []
-
-    def _append_chunk(self, chunk: str) -> None:
-        self._body_chunks.append(chunk)
-        if self._article_depth > 0:
-            self._article_chunks.append(chunk)
-        if self._main_depth > 0:
-            self._main_chunks.append(chunk)
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        tag_l = tag.lower()
-        attr_map = {k.lower(): (v or "") for k, v in attrs}
-        marker = f"{attr_map.get('class', '')} {attr_map.get('id', '')}".lower()
-        role = attr_map.get("role", "").lower()
-        is_noise = any(re.search(rf"(?:^|[-_\s]){hint}(?:$|[-_\s])", marker) for hint in self._NOISE_HINTS)
-        is_role_noise = role in self._SKIP_ROLES
-        aria_hidden = attr_map.get("aria-hidden", "").lower() == "true"
-
-        if self._skip_depth > 0 or tag_l in self._SKIP_TAGS or is_noise or is_role_noise or aria_hidden:
-            if tag_l not in self._VOID_TAGS:
-                self._skip_depth += 1
-            return
-        if tag_l == "title":
-            self._in_title = True
-        if tag_l == "h1" and not self._h1_captured:
-            self._in_h1 = True
-        if tag_l == "article":
-            self._article_depth += 1
-        elif tag_l == "main":
-            self._main_depth += 1
-        if tag_l in self._BLOCK_TAGS:
-            self._append_chunk("\n")
-
-    def handle_endtag(self, tag: str) -> None:
-        tag_l = tag.lower()
-        if tag_l in self._VOID_TAGS:
-            return
-        if self._skip_depth > 0:
-            self._skip_depth -= 1
-            return
-        if tag_l == "title":
-            self._in_title = False
-        if tag_l == "h1" and self._in_h1:
-            self._in_h1 = False
-            self._h1_captured = True
-        if tag_l in self._BLOCK_TAGS:
-            self._append_chunk("\n")
-        if tag_l == "article" and self._article_depth > 0:
-            self._article_depth -= 1
-        elif tag_l == "main" and self._main_depth > 0:
-            self._main_depth -= 1
-
-    def handle_data(self, data: str) -> None:
-        if self._skip_depth > 0:
-            return
-        if self._in_title:
-            self.title_parts.append(data)
-            return
-        if self._in_h1:
-            self._h1_parts.append(data)
-        self._append_chunk(data)
-
-    def result(self) -> tuple[str, str]:
-        h1_title = re.sub(r"\s+", " ", "".join(self._h1_parts)).strip()
-        doc_title = re.sub(r"\s+", " ", "".join(self.title_parts)).strip()
-        title = h1_title or doc_title
-
-        if "".join(self._article_chunks).strip():
-            chunks = self._article_chunks
-        elif "".join(self._main_chunks).strip():
-            chunks = self._main_chunks
-        else:
-            chunks = self._body_chunks
-
-        raw_text = "".join(chunks)
-        lines = [re.sub(r"[ \t]+", " ", line).strip() for line in raw_text.splitlines()]
-        paragraphs: list[str] = []
-        for line in lines:
-            if line and (not paragraphs or paragraphs[-1] != line):
-                paragraphs.append(line)
-        return title, "\n\n".join(paragraphs)
-
-
-def clean_html_content(raw_html: str) -> tuple[str, str]:
-    """Return (extracted_title, cleaned_text) from HTML or plain text."""
-    if "<" not in raw_html or ">" not in raw_html:
-        lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in raw_html.splitlines()]
-        return "", "\n\n".join(ln for ln in lines if ln)
-    parser = _ArticleHTMLCleaner()
-    parser.feed(raw_html)
-    parser.close()
-    return parser.result()
 
 
 def utc_now_iso() -> str:
@@ -338,6 +201,7 @@ class HoldItRepository:
         content_type: str = "",
         limit: int = 50,
         offset: int = 0,
+        with_text: bool = False,
     ) -> tuple[list[dict[str, Any]], int]:
         """Return one page of articles and the total number of matches.
 
@@ -379,7 +243,9 @@ class HoldItRepository:
                 params + [limit, offset],
             ).fetchall()
             items = [
-                self._row_to_article(conn, row, include_text=False, include_highlights=False)
+                self._row_to_article(
+                    conn, row, include_text=with_text, include_highlights=with_text
+                )
                 for row in rows
             ]
         return items, int(total)
@@ -821,6 +687,7 @@ class HoldItRequestHandler(SimpleHTTPRequestHandler):
                 content_type=qs.get("type", [""])[0],
                 limit=limit,
                 offset=offset,
+                with_text=qs.get("with_text", ["0"])[0] in {"1", "true", "yes"},
             )
             self._send_json(
                 HTTPStatus.OK,
