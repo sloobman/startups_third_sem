@@ -40,8 +40,8 @@
       "word_count": 5,
       "reading_minutes": 1,
       "is_archived": false,
-      "created_at": "2026-12-10T13:28:55+00:00",
-      "updated_at": "2026-12-10T13:28:55+00:00",
+      "created_at": "2026-12-10T17:21:41+00:00",
+      "updated_at": "2026-12-10T17:21:41+00:00",
       "highlights_count": 0,
       "highlights": [],
       "cleaned_text": "IndexedDB stores cleaned articles locally."
@@ -54,16 +54,18 @@
     "request": {
       "quote": "IndexedDB stores cleaned articles locally.",
       "note": "Ключевой тезис",
-      "color": "coral"
+      "color": "coral",
+      "client_id": "hl-api-03"
     },
     "status_code": 201,
     "response": {
       "id": 1,
       "article_id": 1,
+      "client_id": "hl-api-03",
       "quote": "IndexedDB stores cleaned articles locally.",
       "note": "Ключевой тезис",
       "color": "coral",
-      "created_at": "2026-12-10T13:28:55+00:00"
+      "created_at": "2026-12-10T17:21:41+00:00"
     }
   },
   {
@@ -88,23 +90,15 @@
           "word_count": 5,
           "reading_minutes": 1,
           "is_archived": false,
-          "created_at": "2026-12-10T13:28:55+00:00",
-          "updated_at": "2026-12-10T13:28:55+00:00",
+          "created_at": "2026-12-10T17:21:41+00:00",
+          "updated_at": "2026-12-10T17:21:41+00:00",
           "highlights_count": 1,
-          "highlights": [
-            {
-              "id": 1,
-              "article_id": 1,
-              "quote": "IndexedDB stores cleaned articles locally.",
-              "note": "Ключевой тезис",
-              "color": "coral",
-              "created_at": "2026-12-10T13:28:55+00:00"
-            }
-          ],
-          "cleaned_text": "IndexedDB stores cleaned articles locally."
+          "highlights": []
         }
       ],
-      "total": 1
+      "total": 1,
+      "limit": 50,
+      "offset": 0
     }
   },
   {
@@ -129,17 +123,18 @@
       "word_count": 5,
       "reading_minutes": 1,
       "is_archived": true,
-      "created_at": "2026-12-10T13:28:55+00:00",
-      "updated_at": "2026-12-10T13:28:55+00:00",
+      "created_at": "2026-12-10T17:21:41+00:00",
+      "updated_at": "2026-12-10T17:21:41+00:00",
       "highlights_count": 1,
       "highlights": [
         {
           "id": 1,
           "article_id": 1,
+          "client_id": "hl-api-03",
           "quote": "IndexedDB stores cleaned articles locally.",
           "note": "Ключевой тезис",
           "color": "coral",
-          "created_at": "2026-12-10T13:28:55+00:00"
+          "created_at": "2026-12-10T17:21:41+00:00"
         }
       ],
       "cleaned_text": "IndexedDB stores cleaned articles locally."
