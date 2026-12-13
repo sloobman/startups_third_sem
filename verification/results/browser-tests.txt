@@ -1,0 +1,42 @@
+test_01_landing_promo_page_responsive_a11y_and_motion (__main__.HoldItE2ETestCase.test_01_landing_promo_page_responsive_a11y_and_motion) ... 127.0.0.1 - - [13/Dec/2026 13:47:05] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:06] code 404, message File not found
+127.0.0.1 - - [13/Dec/2026 13:47:06] "GET /favicon.ico HTTP/1.1" 404 -
+ok
+test_02_webapp_cleaner_xss_font_search_export_and_offline_sync (__main__.HoldItE2ETestCase.test_02_webapp_cleaner_xss_font_search_export_and_offline_sync) ... 127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/app.css HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/app.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/HoldIt%20mark%20light.svg HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/sync-policy.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/db.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/account.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/cleaner.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/HoldIt%20mark.svg HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/sw.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /app/ HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:07] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:08] "POST /api/articles HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:08] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "POST /api/articles/1/highlights HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "GET /app/sw.js HTTP/1.1" 304 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "POST /api/articles HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "POST /api/articles HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:09] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:10] "POST /api/articles HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:10] "POST /api/articles/4/highlights HTTP/1.1" 201 -
+127.0.0.1 - - [13/Dec/2026 13:47:10] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:12] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:12] "GET /api/articles HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:12] "GET /api/articles?limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 13:47:12] "GET /api/articles?limit=200&with_text=1 HTTP/1.1" 200 -
+ok
+test_03_clipper_340px_and_mv3_service_worker (__main__.HoldItE2ETestCase.test_03_clipper_340px_and_mv3_service_worker) ... anyio\_backends\_asyncio.py:1124: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+  result = context.run(func, *args)
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 11.771s
+
+OK

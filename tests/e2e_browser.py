@@ -1,7 +1,7 @@
-"""Reproducible headless Chrome CDP E2E suite for HoldIt (T-01..T-11 & MV3 SW).
+"""Reproducible headless Chromium CDP E2E suite for HoldIt (T-01..T-11 & MV3 SW).
 
 Runs against a live temporary HoldIt API/static server and Google Chrome headless
-without external dependencies beyond the Python standard library and httpx.
+or Edge. The MV3 test requires api_fastapi/requirements.txt and a free port 8000.
 Usage:
     python3 tests/e2e_browser.py
     python3 -m unittest tests/e2e_browser.py -v
@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import socket
 import struct
@@ -39,6 +40,9 @@ VIEWPORT_WIDTHS = (320, 375, 768, 1024, 1280, 1440)
 
 
 def _find_chrome_binary() -> str:
+    configured = os.environ.get("HOLDIT_BROWSER")
+    if configured:
+        return configured
     for candidate in ("google-chrome", "chromium", "chromium-browser"):
         found = shutil.which(candidate)
         if found:
@@ -49,11 +53,13 @@ def _find_chrome_binary() -> str:
         Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
         Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
         Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
     ]
     for path in platform_candidates:
         if str(path) and path.exists():
             return str(path)
-    raise RuntimeError("Google Chrome / Chromium binary not found in PATH")
+    raise RuntimeError("Set HOLDIT_BROWSER to a Chromium browser executable")
 
 
 class SimpleCDPClient:
@@ -210,7 +216,6 @@ class HoldItE2ETestCase(unittest.TestCase):
             [
                 chrome_bin,
                 "--headless=new",
-                "--no-sandbox",
                 "--disable-gpu",
                 "--disable-dev-shm-usage",
                 f"--user-data-dir={cls._chrome_dir}",
@@ -531,95 +536,104 @@ class HoldItE2ETestCase(unittest.TestCase):
         self.assertTrue(orphan_res["feedbackErr"])
         self.assertEqual(orphan_res["qLen"], 0)
 
+    def _clipper_api(self) -> httpx.Client:
+        """Run real JWT routes on the clipper origin, with a temporary SQLite DB."""
+        with socket.socket() as check:
+            check.bind(("127.0.0.1", 8000))
+        db_file = Path(self._tmpdir.name) / "clipper.db"
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "api_fastapi.app.main:app",
+             "--host", "127.0.0.1", "--port", "8000", "--log-level", "warning"],
+            cwd=PROJECT_ROOT,
+            env=dict(os.environ, HOLDIT_DATABASE_URL="sqlite:///" + db_file.as_posix(),
+                     HOLDIT_JWT_SECRET=secrets.token_urlsafe(32)),
+        )
+        self.addCleanup(proc.wait, timeout=10)
+        self.addCleanup(proc.terminate)
+        api = httpx.Client(base_url="http://127.0.0.1:8000/api/", trust_env=False, timeout=5)
+        self.addCleanup(api.close)
+        for _ in range(150):
+            self.assertIsNone(proc.poll(), "Temporary FastAPI server failed to start")
+            try:
+                if api.get("health").json().get("db") == "sqlite":
+                    return api
+            except httpx.TransportError:
+                pass
+            time.sleep(0.1)
+        self.fail("FastAPI startup timed out")
+
     def test_03_clipper_340px_and_mv3_service_worker(self) -> None:
-        # T-02 (340px) & T-06 (422 validation in popup.html)
-        self.page.set_viewport(340, 600)
-        self.page.navigate(f"{self.base_url}/extension/popup.html")
-        overflow = self.page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-        self.assertLessEqual(overflow, 0)
-
-        popup_422 = self.page.evaluate(
-            """(async () => {
-              localStorage.removeItem('holdit_clipper_queue');
-              document.getElementById('clip-url').value = 'javascript:alert(1)';
-              document.getElementById('clip-title').value = 'Bad Clip';
-              document.getElementById('clip-content').value = 'Content';
-              document.querySelector('#clipper-form button[type="submit"]').click();
-              await new Promise((r) => setTimeout(r, 250));
-              return {
-                status: document.getElementById('popup-status').textContent,
-                queueRaw: localStorage.getItem('holdit_clipper_queue')
-              };
-            })()"""
-        )
-        self.assertIn("422", popup_422["status"])
-        self.assertIsNone(popup_422["queueRaw"])
-
-        # MV3-воркер расширения: проверяем манифест и реальные обращения к API воркера.
-        # Headless-Chrome не отдаёт chrome.* в воркер через CDP, поэтому живые флаги
-        # не используются как критерий прохождения.
-        targets = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self.cdp_port}/json/list").read())
-        sw_target = next(
-            (t for t in targets if t.get("type") == "service_worker" and t.get("url", "").endswith("/background.js")),
-            None,
-        )
-        self.assertIsNotNone(sw_target, "Unpacked MV3 extension background.js service worker must be running")
-        ext_origin = sw_target["url"].rsplit("/", 1)[0]
-
-        manifest = json.loads((PROJECT_ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))
+        # Validate the installed MV3 popup, not a standalone copy over HTTP.
+        manifest = json.loads((PROJECT_ROOT / "extension/manifest.json").read_text(encoding="utf8"))
         self.assertEqual(manifest["background"]["service_worker"], "background.js")
         for permission in ("alarms", "storage", "scripting"):
             self.assertIn(permission, manifest["permissions"])
+        targets = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self.cdp_port}/json/list").read())
+        workers = [t for t in targets if t.get("type") == "service_worker"
+                   and t.get("url", "").endswith("/background.js")]
+        self.assertTrue(workers, "An unpacked extension must be loaded")
+        self.page.set_viewport(340, 600)
+        for worker in workers:
+            self.page.navigate(worker["url"].rsplit("/", 1)[0] + "/popup.html")
+            if self.page.evaluate("document.title === 'HoldIt Clipper'"):
+                break
+        else:
+            self.fail(f"Cannot open HoldIt Clipper: {self.page.evaluate('document.title')}")
+        api = self._clipper_api()
+        credentials = {"email": "mv3@example.org", "password": secrets.token_urlsafe(18)}
+        account = api.post("auth/register", json=credentials)
+        self.assertEqual(account.status_code, 201)
+        api.headers["Authorization"] = "Bearer " + account.json()["token"]
 
-        background_source = (PROJECT_ROOT / "extension" / "background.js").read_text(encoding="utf-8")
-        for snippet in (
-            "chrome.alarms.create",
-            "chrome.alarms.onAlarm",
-            "chrome.storage.local",
-            "chrome.runtime.onMessage",
-            "LOCK_KEY",
-        ):
-            self.assertIn(snippet, background_source, f"background.js должен использовать {snippet}")
-
-        # Open extension popup from chrome-extension:// origin and trigger real FLUSH_QUEUE -> background.js -> API
-        self.page.navigate(f"{ext_origin}/popup.html")
-        extension_api = self.page.evaluate(
-            "typeof chrome !== 'undefined' && Boolean(chrome.storage && chrome.storage.local && chrome.runtime)"
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        # Only the independent reader above uses the registration token. The
+        # service worker obtains its own session through the actual login form.
+        result = self.page.evaluate(
+            """(async (credentials) => {
+              const el = id => document.getElementById(id);
+              async function click(id) {
+                el(id).click();
+                for (let i=0; i<150; i++) {
+                  if (!el(id).disabled) return;
+                  await new Promise(resolve => setTimeout(resolve, 40));
+                }
+                throw Error("Popup action timed out: " + id);
+              }
+              el('email').value = credentials.email;
+              el('password').value = credentials.password;
+              await click('login');
+              const user = el('who').textContent;
+              el('clip-title').value = 'MV3 Service Worker Clip';
+              el('clip-url').value = 'javascript:invalid';
+              el('clip-content').value = 'Test delivery';
+              await click('save-btn');
+              const invalid = el('popup-status').textContent;
+              const rejected = el('queue-count').textContent;
+              el('clip-url').value = 'https://example.org/mv3-sw';
+              await click('save-btn');
+              const saved = el('popup-status').textContent;
+              const state = await chrome.runtime.sendMessage({type:'STATUS'});
+              const key = 'holdit-v2-queue:' + state.owner;
+              const draft = {client_id:'mv3-sw-e2e-001', title:'Second clip',
+                  url:'https://example.org/offline', content:'Delayed delivery', tags:[]};
+              await chrome.storage.local.set({[key]: [draft]});
+              const send = () => chrome.runtime.sendMessage({type:'FLUSH', owner:state.owner});
+              await Promise.all([send(), send()]);
+              return {user, invalid, rejected, saved,
+                remaining: (await chrome.storage.local.get(key))[key].length,
+                overflow: document.documentElement.scrollWidth - innerWidth};
+            })(""" + json.dumps(credentials) + ")"
         )
-        if not extension_api:
-            # В этой сборке Chrome headless не отдаёт chrome.* странице расширения;
-            # логика воркера проверена статически выше, сценарий FLUSH_QUEUE — в popup-тесте.
-            self.skipTest("chrome.storage недоступен в headless-сборке Chrome")
-        mv3_flush = self.page.evaluate(
-            f"""(async () => {{
-              const item = {{
-                client_id: 'mv3-sw-e2e-001',
-                title: 'MV3 Service Worker Clip',
-                url: 'https://example.org/mv3-sw',
-                content_type: 'article',
-                tags: ['mv3'],
-                content: 'Delivered via Chrome MV3 Service Worker FLUSH_QUEUE.'
-              }};
-              await chrome.storage.local.set({{
-                holdit_clipper_queue: [item],
-                holdit_api_url: '{self.base_url}/api/articles'
-              }});
-              const resp = await new Promise((resolve) => {{
-                chrome.runtime.sendMessage(
-                  {{ type: 'FLUSH_QUEUE', apiUrl: '{self.base_url}/api/articles' }},
-                  (reply) => resolve({{ reply, err: chrome.runtime.lastError?.message || null }})
-                );
-              }});
-              const after = await chrome.storage.local.get('holdit_clipper_queue');
-              return {{ resp, remaining: (after.holdit_clipper_queue || []).length }};
-            }})()"""
-        )
-        self.assertIsNone(mv3_flush["resp"]["err"])
-        self.assertEqual(mv3_flush["resp"]["reply"], {"ok": True})
-        self.assertEqual(mv3_flush["remaining"], 0)
-
-        server_articles = httpx.get(f"{self.base_url}/api/articles", timeout=5.0).json()["items"]
-        self.assertTrue(any(a["client_id"] == "mv3-sw-e2e-001" for a in server_articles))
+        self.assertEqual(result["user"], credentials["email"])
+        self.assertIn("422", result["invalid"])
+        self.assertEqual(result["rejected"], "Очередь: 0")
+        self.assertIn("Сохранено на сервер", result["saved"])
+        self.assertEqual(result["remaining"], 0)
+        self.assertLessEqual(result["overflow"], 0)
+        items = api.get("articles").json()["items"]
+        self.assertEqual(len(items), 2)
+        self.assertEqual({a["title"] for a in items}, {"MV3 Service Worker Clip", "Second clip"})
+        self.assertEqual(sum(a["client_id"] == "mv3-sw-e2e-001" for a in items), 1)
 
 
 if __name__ == "__main__":

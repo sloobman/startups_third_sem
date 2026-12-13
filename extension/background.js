@@ -40,6 +40,20 @@ async function drain(s, wanted) {
         await clearSession();
         return view(null, { expired: true });
       }
+      if (status === 422) {
+        // A bad clip must not prevent delivery of later valid items. The open
+        // popup keeps the form. Preserve rejected offline drafts per owner.
+        if (item.client_id !== wanted) {
+          await local.set({ ["holdit-v2-draft:" + scope(s) + ":" + item.client_id]: item });
+        }
+        items.shift();
+        await local.set({ [key(s)]: items });
+        if (item.client_id === wanted) {
+          await schedule(items.length > 0);
+          return view(s, { status, error: "Ошибка 422. Проверьте адрес и текст статьи." });
+        }
+        continue;
+      }
       if (!response.ok) break;
       const body = await response.json();
       if (body.client_id !== item.client_id || !body.id) break;
