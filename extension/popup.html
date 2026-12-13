@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>HoldIt Clipper</title>
-    <link rel="icon" href="../1 pr/HoldIt mark.svg" type="image/svg+xml">
+    <link rel="icon" href="./HoldIt mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="popup.css">
     <script defer src="popup.js"></script>
   </head>
@@ -12,24 +12,32 @@
     <main class="popup-shell">
       <header class="popup-head">
         <div class="popup-brand">
-          <img src="../1 pr/HoldIt mark light.svg" alt="" width="24" height="24">
+          <img src="./HoldIt mark light.svg" alt="" width="24" height="24">
           <strong>HoldIt Clipper</strong>
         </div>
         <span class="queue-pill" id="queue-count">Очередь: 0</span>
       </header>
 
-      <form id="clipper-form" class="popup-form">
+      <form id="sign-in" class="popup-form">
+        <label for="email">Почта аккаунта HoldIt</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Пароль</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button id="login" class="btn-save">Войти</button>
+      </form>
+      <div id="account" hidden><span id="who"></span><button id="logout" type="button">Выйти</button></div>
+      <form hidden id="clipper-form" class="popup-form">
         <label for="clip-title">Заголовок</label>
-        <input id="clip-title" type="text" required value="Инженерный обзор систем отложенного чтения">
+        <input id="clip-title" type="text" required value="">
 
         <label for="clip-url">Адрес страницы</label>
-        <input id="clip-url" type="url" required value="https://example.org/articles/holdit-clipper-test">
+        <input id="clip-url" type="url" required value="">
 
         <label for="clip-tags">Теги (через запятую)</label>
-        <input id="clip-tags" type="text" value="clipper, research">
+        <input id="clip-tags" type="text" value="">
 
         <label for="clip-content">Извлечённый фрагмент</label>
-        <textarea id="clip-content" rows="4" required>Расширение HoldIt удаляет рекламные вставки, скрипты и боковые панели до отправки материала на сервер или в локальную очередь браузера.</textarea>
+        <textarea id="clip-content" rows="4" required></textarea>
 
         <div class="popup-actions">
           <button class="btn-save" type="submit" id="save-btn">Сохранить в библиотеку</button>
@@ -37,8 +45,8 @@
         </div>
       </form>
 
-      <p class="popup-status" id="popup-status" role="status" aria-live="polite">Готов к сохранению текущей вкладки.</p>
-      <a class="popup-link" href="../app/index.html">Открыть библиотеку HoldIt</a>
+      <p class="popup-status" id="popup-status" role="status" aria-live="polite">Войдите под своей учётной записью библиотеки.</p>
+      <a class="popup-link" href="http://127.0.0.1:8000/app/index.html" target="_blank" rel="noopener noreferrer">Открыть библиотеку HoldIt</a>
     </main>
   </body>
 </html>

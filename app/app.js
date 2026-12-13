@@ -1,3 +1,4 @@
+import { current, changeSession } from "./account.js";
 import { buildMarkdownExport, cleanArticleInput } from "./cleaner.js";
 import {
   MAX_SYNC_ATTEMPTS,
@@ -44,8 +45,8 @@ const state = {
   typeFilter: "",
   offlineSimulated: false,
   readerFontPx: 16,
-  token: localStorage.getItem("holdit_token") || "",
-  user: null,
+  token: current?.token || "",
+  user: current?.user || null,
   serverBase: localStorage.getItem("holdit_server") || ""
 };
 
@@ -163,6 +164,7 @@ async function fetchJson(url, options = {}) {
   const target = url.startsWith("/api") ? apiUrl(url) : url;
   const res = await fetch(target, {
     ...options,
+    cache: "no-store",
     headers: {
       "Content-Type": "application/json",
       ...(authHeader() || {}),
@@ -170,6 +172,7 @@ async function fetchJson(url, options = {}) {
     }
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && state.token && !url.includes("/auth/login")) changeSession(null);
   if (!res.ok) {
     const err = new Error(data.detail || `HTTP ${res.status}`);
     err.status = res.status;
@@ -370,13 +373,14 @@ async function drainSyncQueue() {
       } else if (task.op === "delete_article") {
         if (task.article_id) {
           await fetchJson(`/api/articles/${task.article_id}`, { method: "DELETE" }).catch((err) => {
-            if (err.status && err.status >= 400 && err.status < 500) return null;
+            if (err.status === 404) return null;
             throw err;
           });
         }
         await removeQueueItem(task.queue_id);
       }
     } catch (err) {
+      if (err.status === 401) return;
       if (!isTransientError(err)) {
         await removeQueueItem(task.queue_id);
         continue;
@@ -659,14 +663,7 @@ function setAccountStatus(text, isError = false) {
   els.accountStatus.classList.toggle("is-error", Boolean(isError));
 }
 
-function applySession(session) {
-  state.token = session?.token || "";
-  state.user = session?.user || null;
-  if (state.token) {
-    localStorage.setItem("holdit_token", state.token);
-  } else {
-    localStorage.removeItem("holdit_token");
-  }
+function showAccount() {
   if (els.authLogout) els.authLogout.hidden = !state.token;
   if (els.authLogin) els.authLogin.hidden = Boolean(state.token);
   if (els.authRegister) els.authRegister.hidden = Boolean(state.token);
@@ -687,8 +684,7 @@ async function registerUser() {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
-    applySession(session);
-    await refreshLibrary();
+    changeSession(session);
   } catch (err) {
     setAccountStatus(`Регистрация не удалась: ${err.message}`, true);
   }
@@ -706,16 +702,14 @@ async function loginUser() {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
-    applySession(session);
-    await refreshLibrary();
+    changeSession(session);
   } catch (err) {
     setAccountStatus(`Вход не удался: ${err.message}`, true);
   }
 }
 
 function logoutUser() {
-  applySession(null);
-  refreshLibrary();
+  changeSession(null);
 }
 
 els.authForm?.addEventListener("submit", (event) => {
@@ -728,13 +722,13 @@ els.authLogout?.addEventListener("click", () => logoutUser());
 if (els.serverBase) {
   els.serverBase.value = state.serverBase;
   els.serverBase.addEventListener("change", () => {
-    state.serverBase = els.serverBase.value.trim();
-    if (state.serverBase) {
-      localStorage.setItem("holdit_server", state.serverBase);
+    const newBase = els.serverBase.value.trim();
+    if (newBase) {
+      localStorage.setItem("holdit_server", newBase);
     } else {
       localStorage.removeItem("holdit_server");
     }
-    refreshLibrary();
+    changeSession(null);
   });
 }
 
@@ -774,9 +768,16 @@ window.addEventListener("offline", () => {
 
 registerServiceWorker();
 updateOfflineBanner();
-if (state.token) {
-  fetchJson("/api/auth/me")
-    .then((user) => applySession({ token: state.token, user }))
-    .catch(() => applySession(null));
+showAccount();
+async function startLibrary() {
+  if (current && navigator.onLine) {
+    try {
+      const me = await fetchJson("/api/auth/me");
+      if (me.id !== current.user.id || me.email !== current.user.email) return changeSession(null);
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) return changeSession(null);
+    }
+  }
+  await refreshLibrary();
 }
-refreshLibrary();
+startLibrary();

@@ -3,7 +3,8 @@
  * Stores articles and queued mutations for offline reading and later sync.
  */
 
-const DB_NAME = "holdit_db";
+import { namespace } from "./account.js";
+const DB_NAME = "holdit_v2:" + namespace;
 const DB_VERSION = 1;
 const STORE_ARTICLES = "articles";
 const STORE_QUEUE = "sync_queue";

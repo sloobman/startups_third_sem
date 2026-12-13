@@ -138,3 +138,9 @@ body {
   font-weight: 700;
   color: var(--ink);
 }
+
+[hidden] { display: none !important; }
+#account { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+#who { overflow-wrap:anywhere; font-size:12px; font-weight:600; }
+#logout { background:transparent; color:var(--ink); padding:6px; border:1px solid var(--line); }
+body { min-width: 340px; }

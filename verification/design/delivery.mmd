@@ -1,0 +1,26 @@
+sequenceDiagram
+    actor U as Читатель
+    participant E as Клиппер
+    participant Q as Очередь владельца
+    participant A as FastAPI
+    participant P as PostgreSQL
+    U->>E: Вход по почте и паролю
+    E->>A: POST /api/auth/login
+    A-->>E: 200, токен и профиль
+    U->>E: Сохранить статью
+    E->>Q: Записать тело с постоянным client_id
+    E->>A: POST /api/articles с Bearer
+    alt Сеть недоступна
+        E->>Q: Сохранить задачу до повтора
+    else Токен больше не действует
+        A-->>E: 401
+        E-->>U: Запросить повторный вход
+        Note over E,Q: Отправить после входа того же владельца
+    else Сеанс действителен
+        A->>P: INSERT ... ON CONFLICT DO NOTHING RETURNING id
+        P-->>A: id либо пустой результат
+        A->>P: SELECT по владельцу и client_id
+        P-->>A: Единственная строка
+        A-->>E: 201 при вставке или 200 при повторе
+        E->>Q: Снять задачу после проверки id и client_id
+    end

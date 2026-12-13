@@ -1,0 +1,34 @@
+erDiagram
+    users ||--o{ articles : owns
+    articles ||--o{ highlights : contains
+    users {
+        int id PK
+        varchar email UK
+        varchar password_hash
+        timestamptz created_at
+    }
+    articles {
+        int id PK
+        int user_id FK "UNIQUE вместе с client_id"
+        varchar client_id
+        varchar url
+        varchar title
+        varchar content_type
+        text cleaned_text
+        varchar summary
+        text tags_json
+        int word_count
+        int reading_minutes
+        boolean is_archived
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    highlights {
+        int id PK
+        int article_id FK "UNIQUE вместе с client_id"
+        varchar client_id
+        text quote
+        text note
+        varchar color
+        timestamptz created_at
+    }

@@ -1,0 +1,130 @@
+{
+  "edge": "159.0.4402.55",
+  "popup": [
+    {
+      "step": "save",
+      "account": "reader1@example.org",
+      "queue": "Очередь: 0",
+      "message": "Сохранено на сервер (ID #1)."
+    },
+    {
+      "step": "offline",
+      "account": "reader1@example.org",
+      "queue": "Очередь: 1",
+      "message": "Запись в очереди. Повторим после подключения."
+    },
+    {
+      "step": "expired",
+      "account": "",
+      "queue": "Очередь: 0",
+      "message": "Сеанс истёк. Войдите снова для отправки очереди."
+    },
+    {
+      "step": "another account",
+      "account": "reader2@example.org",
+      "queue": "Очередь: 0",
+      "message": "Готов к сохранению текущей вкладки."
+    },
+    {
+      "step": "delivered after sign in",
+      "account": "reader1@example.org",
+      "queue": "Очередь: 0",
+      "message": "Сохранено на сервер (ID #2)."
+    }
+  ],
+  "web": [
+    {
+      "step": "owner",
+      "visible": [
+        "Клиппер онлайн",
+        "Клиппер без сети"
+      ],
+      "queue": "Онлайн",
+      "privateInCache": 0
+    },
+    {
+      "step": "pending",
+      "visible": [
+        "Клиппер онлайн",
+        "Клиппер без сети",
+        "Черновик первого"
+      ],
+      "queue": "Офлайн (в очереди: 1)",
+      "privateInCache": 0
+    },
+    {
+      "step": "guest",
+      "visible": [],
+      "queue": "Офлайн (IndexedDB)",
+      "privateInCache": 0
+    },
+    {
+      "step": "second",
+      "visible": [],
+      "queue": "Онлайн",
+      "privateInCache": 0
+    },
+    {
+      "step": "second offline",
+      "visible": [],
+      "queue": "Офлайн (IndexedDB)",
+      "privateInCache": 0
+    },
+    {
+      "step": "owner returns",
+      "visible": [
+        "Клиппер онлайн",
+        "Клиппер без сети",
+        "Черновик первого"
+      ],
+      "queue": "Онлайн",
+      "privateInCache": 0
+    },
+    {
+      "step": "offline reload",
+      "visible": [
+        "Клиппер онлайн",
+        "Клиппер без сети",
+        "Черновик первого"
+      ],
+      "queue": "Офлайн (IndexedDB)",
+      "privateInCache": 0
+    }
+  ],
+  "date": "2026-12-13T13:21:37.580746+03:00",
+  "api": {
+    "owner": 3,
+    "other": 0,
+    "other_get": [
+      404,
+      404,
+      404
+    ]
+  },
+  "database": [
+    [
+      1,
+      1,
+      "Клиппер онлайн",
+      "ext-ff266960-f3b5-4f05-8174-a92e2fd9915c"
+    ],
+    [
+      1,
+      2,
+      "Клиппер без сети",
+      "ext-08a3a2c0-655c-4841-8423-5ef7549e097b"
+    ],
+    [
+      1,
+      3,
+      "Черновик первого",
+      "cli-1797157293901-3a0b36"
+    ]
+  ],
+  "post_articles": [
+    201,
+    401,
+    201,
+    201
+  ]
+}

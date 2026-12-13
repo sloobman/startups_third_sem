@@ -1,0 +1,22 @@
+flowchart LR
+    subgraph Edge["Профиль Edge"]
+      App["Веб-библиотека /app/"] <--> DB[("IndexedDB<br/>сервер, id, почта")]
+      App --- SW["Service Worker<br/>оболочка без ответов API"]
+      Pop["Клиппер 1.1.0<br/>popup.html"] <-->|"сообщения"| BG["background.js"]
+      BG <--> Sess["chrome.storage.session<br/>токен"]
+      BG <--> Queue[("chrome.storage.local<br/>очередь владельца")]
+    end
+    subgraph Local["127.0.0.1:8000"]
+      Auth["FastAPI /api/auth"]
+      API["Статьи и выделения<br/>проверка владельца"]
+      Repo["repository.py<br/>_store_once"]
+    end
+    App -->|"вход"| Auth
+    BG -->|"вход"| Auth
+    App -->|"Bearer"| API
+    BG -->|"Bearer"| API
+    API --> Repo
+    Repo -->|"INSERT ON CONFLICT"| PG[("PostgreSQL 16")]
+    Auth --> PG
+    PG -->|"pg_dump"| Dump["library.dump"]
+    Dump -->|"pg_restore"| Restored[("restored")]

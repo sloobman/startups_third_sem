@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HoldIt Clipper",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Сохраняет текущую веб-страницу в библиотеку HoldIt за один клик, очищая от рекламы и поддерживая офлайн-очередь.",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "host_permissions": [

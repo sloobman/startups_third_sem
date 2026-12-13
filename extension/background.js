@@ -1,93 +1,101 @@
-const QUEUE_KEY = "holdit_clipper_queue";
-const API_URL_KEY = "holdit_api_url";
-const LOCK_KEY = "holdit_clipper_lock";
-const DEFAULT_API_URL = "http://127.0.0.1:8000/api/articles";
-const FLUSH_ALARM = "holdit-flush-queue";
+// The service worker is the only writer of extension state.
+const API = "http://127.0.0.1:8000/api";
+const ALARM = "holdit-v2-retry";
+const SESSION = "holdit-v2-account";
+const local = chrome.storage.local;
+const ephemeral = chrome.storage.session;
+const active = async () => (await ephemeral.get(SESSION))[SESSION];
+const scope = s => JSON.stringify([API, s.user.id, s.user.email]);
+const key = s => "holdit-v2-queue:" + scope(s);
+const queue = async s => (await local.get(key(s)))[key(s)] || [];
 
-async function resolveApiUrl() {
-  const stored = await chrome.storage.local.get(API_URL_KEY);
-  return stored[API_URL_KEY] || DEFAULT_API_URL;
+async function schedule(pending) {
+  if (!pending) return chrome.alarms.clear(ALARM);
+  if (!await chrome.alarms.get(ALARM)) await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
 }
 
-async function ensureFlushAlarm(hasPending) {
-  if (!chrome.alarms) return;
-  if (hasPending) {
-    const existing = await chrome.alarms.get(FLUSH_ALARM);
-    if (!existing) {
-      chrome.alarms.create(FLUSH_ALARM, { periodInMinutes: 1 });
-    }
-  } else {
-    await chrome.alarms.clear(FLUSH_ALARM);
-  }
+async function clearSession() {
+  await ephemeral.remove(SESSION);
+  await schedule(false);
 }
 
-async function retryQueuedClips() {
-  // Single-flight: the popup and the service worker must not send the same clip twice.
-  const { [LOCK_KEY]: locked } = await chrome.storage.local.get(LOCK_KEY);
-  if (locked && Date.now() - Number(locked) < 15000) return;
-  await chrome.storage.local.set({ [LOCK_KEY]: Date.now() });
-
-  try {
-    const stored = await chrome.storage.local.get(QUEUE_KEY);
-    const queue = Array.isArray(stored[QUEUE_KEY]) ? stored[QUEUE_KEY] : [];
-    if (!queue.length) {
-      await ensureFlushAlarm(false);
-      return;
-    }
-
-    const apiUrl = await resolveApiUrl();
-    const remaining = [];
-    for (const item of queue) {
-      try {
-        const res = await fetch(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(item)
-        });
-        if (res.ok) continue;
-        // 429 и 5xx — временные: запись остаётся в очереди и повторяется по alarm (QA: потеря данных).
-        const isTransient = res.status >= 500 || [408, 425, 429].includes(res.status);
-        if (isTransient) {
-          remaining.push({ ...item, attempts: Number(item.attempts || 0) + 1 });
-        }
-        // Остальные 4xx — ошибки валидации, они не должны блокировать очередь.
-      } catch {
-        remaining.push({ ...item, attempts: Number(item.attempts || 0) + 1 });
-      }
-    }
-    await chrome.storage.local.set({ [QUEUE_KEY]: remaining });
-    await ensureFlushAlarm(remaining.length > 0);
-  } finally {
-    await chrome.storage.local.remove(LOCK_KEY);
-  }
+async function view(s, extra = {}) {
+  return { email: s?.user.email || "", owner: s ? scope(s) : "",
+    pending: s ? (await queue(s)).length : 0, ...extra };
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  retryQueuedClips();
-});
-
-chrome.runtime.onStartup.addListener(retryQueuedClips);
-
-if (chrome.alarms?.onAlarm) {
-  chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === FLUSH_ALARM) retryQueuedClips();
-  });
-}
-
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "FLUSH_QUEUE") {
-    const setUrl = msg.apiUrl
-      ? chrome.storage.local.set({ [API_URL_KEY]: msg.apiUrl })
-      : Promise.resolve();
-    let ok = true;
-    setUrl
-      .then(() => retryQueuedClips())
-      .catch(() => {
-        ok = false;
-      })
-      .finally(() => {
-        sendResponse({ ok });
+async function drain(s, wanted) {
+  const items = await queue(s);
+  let saved = null, status = 0;
+  while (items.length) {
+    const item = items[0];
+    try {
+      const response = await fetch(API + "/articles", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.token },
+        body: JSON.stringify(item)
       });
-    return true;
+      status = response.status;
+      if (status === 401) {
+        await clearSession();
+        return view(null, { expired: true });
+      }
+      if (!response.ok) break;
+      const body = await response.json();
+      if (body.client_id !== item.client_id || !body.id) break;
+      if (!wanted || item.client_id === wanted) saved = body.id;
+      items.shift();
+      await local.set({ [key(s)]: items });
+    } catch {
+      status = 0;
+      break;
+    }
   }
+  await schedule(items.length > 0 && (!status || status >= 500 || [408, 425, 429].includes(status)));
+  return view(s, { saved, status });
+}
+
+async function handle(msg) {
+  const s = await active();
+  if (msg.type === "STATUS") return view(s);
+  if (msg.type === "LOGIN") {
+    const res = await fetch(API + "/auth/login", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: msg.email, password: msg.password })
+    });
+    if (!res.ok) return view(s, { error: "Не удалось войти. Проверьте почту и пароль." });
+    const data = await res.json();
+    await ephemeral.set({ [SESSION]: data });
+    return drain(data);
+  }
+  if (!s || (msg.type !== "TIMER" && scope(s) !== msg.owner))
+    return view(s, { error: "Сеанс изменился. Откройте клиппер заново." });
+  if (msg.type === "LOGOUT") {
+    await clearSession();
+    return view(null);
+  }
+  if (msg.type === "SAVE") {
+    const items = await queue(s);
+    items.push(msg.item);
+    await local.set({ [key(s)]: items });
+    await schedule(true);
+    return drain(s, msg.item.client_id);
+  }
+  if (msg.type === "FLUSH" || msg.type === "TIMER") return drain(s);
+  return view(s);
+}
+
+let tail = Promise.resolve();
+function enqueue(msg) {
+  tail = tail.then(() => handle(msg)).catch(() => ({ error: "Проверьте подключение к серверу." }));
+  return tail;
+}
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (sender.url !== chrome.runtime.getURL("popup.html")) return false;
+  enqueue(msg).then(reply);
+  return true;
+});
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === ALARM) enqueue({ type: "TIMER" });
 });

@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 
 from sqlalchemy import func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, selectinload
 
 from api.cleaning import clean_html_content, compute_reading_metrics
@@ -129,6 +131,29 @@ def get_article(session: Session, user: User, article_id: int) -> dict:
     return _serialize(article, include_text=True, include_highlights=True)
 
 
+def _store_once(session: Session, model, values: dict, parent: str):
+    """The unique index, rather than a preflight SELECT, decides who creates the row."""
+    dialect = session.get_bind().dialect.name
+    insert = {"postgresql": pg_insert, "sqlite": sqlite_insert}[dialect]
+    keys = [parent, "client_id"]
+    stmt = (
+        insert(model).values(**values)
+        .on_conflict_do_nothing(index_elements=keys)
+        .returning(model.id)
+    )
+    created_id = session.scalar(stmt)
+    # A separate statement sees the committed winner under READ COMMITTED.
+    lookup = select(model).filter_by(**{k: values[k] for k in keys})
+    if model is Article:
+        lookup = lookup.options(selectinload(Article.highlights))
+    record = session.scalar(lookup)
+    if record is None:
+        session.rollback()
+        raise NotFoundError("Запись удалена во время сохранения.")
+    session.commit()
+    return record, created_id is not None
+
+
 def create_article(session: Session, user: User, payload) -> tuple[dict, bool]:
     existing = session.scalar(
         select(Article).where(Article.user_id == user.id, Article.client_id == payload.client_id)
@@ -153,7 +178,7 @@ def create_article(session: Session, user: User, payload) -> tuple[dict, bool]:
     words, minutes = compute_reading_metrics(cleaned_text)
     tags = sorted({t.strip() for t in payload.tags if t.strip()})
 
-    article = Article(
+    values = dict(
         user_id=user.id,
         client_id=payload.client_id,
         url=url,
@@ -165,10 +190,8 @@ def create_article(session: Session, user: User, payload) -> tuple[dict, bool]:
         word_count=words,
         reading_minutes=minutes,
     )
-    session.add(article)
-    session.commit()
-    session.refresh(article)
-    return _serialize(article, include_text=True, include_highlights=True), True
+    article, created = _store_once(session, Article, values, "user_id")
+    return _serialize(article, include_text=True, include_highlights=True), created
 
 
 def update_article(session: Session, user: User, article_id: int, payload) -> dict:
@@ -224,16 +247,14 @@ def add_highlight(session: Session, user: User, article_id: int, payload) -> tup
             "created_at": existing.created_at,
         }, False
 
-    highlight = Highlight(
+    values = dict(
         article_id=article_id,
         client_id=payload.client_id,
         quote=payload.quote,
         note=payload.note,
         color=payload.color,
     )
-    session.add(highlight)
-    session.commit()
-    session.refresh(highlight)
+    highlight, created = _store_once(session, Highlight, values, "article_id")
     return {
         "id": highlight.id,
         "client_id": highlight.client_id,
@@ -241,4 +262,4 @@ def add_highlight(session: Session, user: User, article_id: int, payload) -> tup
         "note": highlight.note,
         "color": highlight.color,
         "created_at": highlight.created_at,
-    }, True
+    }, created

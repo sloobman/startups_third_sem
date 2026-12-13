@@ -4,17 +4,19 @@
  * Strategy
  *  - precache: index.html, styles and ES modules are cached on install;
  *  - navigations: network first, then the cached index.html (so app/index.html opens offline);
- *  - GET /api/*: network first with a cached copy as fallback, so the last known library is shown;
+ *  - GET /api/*: never cache private responses;
  *  - everything else: cache first with a background refresh.
  */
 
-const CACHE_VERSION = "holdit-shell-v3";
+const CACHE_VERSION = "holdit-shell-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./app.js",
   "./app.css",
   "./db.js",
+  "./account.js",
+  "./sync-policy.js",
   "./cleaner.js"
 ];
 
@@ -31,7 +33,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("holdit-shell-") && key !== CACHE_VERSION).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -80,15 +82,13 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
+  if (url.pathname.includes("/api/") || request.headers.has("Authorization")) return;
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
     return;
   }
 
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(networkFirst(request, { cache: "no-store" }));
-    return;
-  }
+
 
   if (url.origin === self.location.origin) {
     event.respondWith(staleWhileRevalidate(request));

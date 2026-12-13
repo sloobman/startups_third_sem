@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
@@ -120,6 +122,8 @@ def create_article(
 ) -> ArticleOut:
     try:
         article, created = repository.create_article(session, user, payload)
+    except repository.NotFoundError as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
@@ -184,3 +188,9 @@ def add_highlight(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
     return HighlightOut(**highlight)
+
+
+# Serve the library on the same origin as the API. Never expose the project root.
+_library = Path(__file__).resolve().parents[2] / "app"
+if _library.is_dir():
+    app.mount("/app", StaticFiles(directory=_library, html=True), name="library")
