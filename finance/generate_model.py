@@ -698,6 +698,56 @@ def build_sheets(model: dict) -> list[tuple[str, list[list[Cell]]]]:
     assert len(sens_rows) + 1 == helper_start_row
     sens_rows.extend(helper_rows)
 
+    # Link the printed summary to the monthly cash flows.
+    assumptions_rows[4][3].value = 'Допущение модели'
+    assumptions_rows[5][3].value = 'Допущение модели'
+    assumptions_rows[10][3].value = 'Допущение модели'
+    assumptions_rows[11][3].value = 'Допущение модели'
+    assumptions_rows[10][4].value = 'Доля новых регистраций с переходом на Pro. Опрос использован для выбора диапазона цен.'
+    assumptions_rows[11][4].value = 'Доля читателей Free предыдущего месяца, которые переходят на Pro в текущем месяце.'
+    assumptions_rows[19][4].value = 'Первый месяц с неотрицательным накопленным итогом после начальных вложений. Горизонт расчёта — 36 месяцев.'
+    assumptions_rows[20][4].value = 'Наибольший накопленный дефицит с учётом начальных вложений за период прогноза.'
+    comp_rows[7][1].value = 'Гипотеза для финансовой модели'
+    comp_rows[7][2].value = 'В расчёте Free принята квота до 100 статей. Это допущение о затратах на хранение.'
+    comp_rows[7][3].value = 'Расчётная цена 249 руб. в месяц за расширенный архив и обработку материалов.'
+    comp_rows[7][4].value = 'Платёжная гипотеза проекта. Тарифы и квоты не входят в проверку серверных функций.'
+    tam_rows[3][4].value = 'Годовые регистрации и переходы на Pro, включая читателей из базы Free.'
+    tam_rows[4][4].value = 'Активные Free и Pro на конец августа с учётом оттока.'
+    sens_rows[6][3].value = 'При средних расходах первого года. Месячные пороги приведены в Forecast_36M, столбец R.'
+
+    assumptions_rows[15][1].formula = "=B9"
+    assumptions_rows[19][1].formula = "=Forecast_36M!D46"
+    assumptions_rows[20][1].formula = "=Forecast_36M!F46"
+    fc_sheet[0].extend([Cell("Порог Pro за месяц, чел."), Cell("Прибыль за месяц, 1 = да"),
+                        Cell("Вложения покрыты, 1 = да")])
+    for n in range(2, 38):
+        period = 16 if n <= 7 else 17 if n <= 13 else 18 if n <= 25 else 19
+        row = fc_sheet[n - 1]
+        row[12].formula = f"=Assumptions!$B${period}"
+        if n <= 13:
+            pnl_sheet[n - 1][12].formula = row[12].formula
+            row[1].formula = f"=Monthly_PnL_12M!B{n}"
+            row[11].formula = f"=Monthly_PnL_12M!L{n}"
+        unit = assumptions_rows[14][1].value
+        cost = sum(row[idx].value for idx in (9, 11, 12))
+        row.extend([
+            Cell(math.ceil(cost / unit), formula=f'=IF(Assumptions!$B$15>0,ROUNDUP((J{n}+L{n}+M{n})/Assumptions!$B$15,0),"нет")'),
+            Cell(int(row[14].value > 0), formula=f"=IF(O{n}>0,1,0)"),
+            Cell(int(row[16].value >= 0), formula=f"=IF(Q{n}>=0,1,0)"),
+        ])
+    for year in range(3):
+        start, end = 2+12*year, 13+12*year
+        annual = fc_sheet[40+year]
+        annual[1].formula = f"=G{end}"
+        for index, col in enumerate("HNO", 2):
+            annual[index].formula = f"=SUM({col}{start}:{col}{end})"
+        annual[5].formula = f"=Q{end}"
+    for index, col in enumerate("GHNOQ", 1):
+        fc_sheet[43][index].formula = f"={col}38"
+    fc_sheet[45][1].formula = '=IF(MAX(S2:S37)=0,"нет",MATCH(1,S2:S37,0))'
+    fc_sheet[45][3].formula = '=IF(MAX(T2:T37)=0,"нет",MATCH(1,T2:T37,0))'
+    fc_sheet[45][5].formula = "=MAX(0,-MIN(Q2:Q37))"
+
     return [
         ("Assumptions", assumptions_rows),
         ("TAM_SAM_SOM", tam_rows),
@@ -769,6 +819,7 @@ def write_xlsx(sheets: list[tuple[str, list[list[Cell]]]], path: Path) -> None:
   <sheets>
 {wb_sheets}
   </sheets>
+  <calcPr calcMode="autoNoTable" iterate="1" iterateCount="100" iterateDelta="0.001"/>
 </workbook>"""
 
     wb_rels_items = "\n".join(
