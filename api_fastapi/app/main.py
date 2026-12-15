@@ -61,7 +61,20 @@ def health(session: Session = Depends(get_session)) -> HealthOut:
 
 # --- authentication ----------------------------------------------------------
 
-@app.post("/api/auth/register", response_model=SessionOut, status_code=status.HTTP_201_CREATED, tags=["auth"])
+# Document the responses returned by the existing handlers.
+AUTH_REQUIRED = {401: {"description": "Требуется действующий токен владельца."}}
+ARTICLE_ACCESS = {
+    **AUTH_REQUIRED,
+    404: {"description": "Статья отсутствует или принадлежит другому пользователю."},
+}
+
+
+@app.post(
+    "/api/auth/register",
+    response_model=SessionOut, status_code=status.HTTP_201_CREATED,
+    tags=["auth"],
+    responses={409: {"description": "Адрес уже зарегистрирован."}},
+)
 def register(payload: UserCredentials, session: Session = Depends(get_session)) -> SessionOut:
     if repository.find_user_by_email(session, payload.email) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Пользователь с такой почтой уже существует.")
@@ -73,7 +86,12 @@ def register(payload: UserCredentials, session: Session = Depends(get_session)) 
     return SessionOut(token=create_token(user.id), user=UserOut.model_validate(user))
 
 
-@app.post("/api/auth/login", response_model=SessionOut, tags=["auth"])
+@app.post(
+    "/api/auth/login",
+    response_model=SessionOut,
+    tags=["auth"],
+    responses={401: {"description": "Неверная почта или пароль."}},
+)
 def login(payload: UserCredentials, session: Session = Depends(get_session)) -> SessionOut:
     user = repository.find_user_by_email(session, payload.email)
     if user is None or not verify_password(payload.password, user.password_hash):
@@ -81,14 +99,24 @@ def login(payload: UserCredentials, session: Session = Depends(get_session)) -> 
     return SessionOut(token=create_token(user.id), user=UserOut.model_validate(user))
 
 
-@app.get("/api/auth/me", response_model=UserOut, tags=["auth"])
+@app.get(
+    "/api/auth/me",
+    response_model=UserOut,
+    tags=["auth"],
+    responses=AUTH_REQUIRED,
+)
 def me(user: User = Depends(get_current_user)) -> UserOut:
     return UserOut.model_validate(user)
 
 
 # --- library -----------------------------------------------------------------
 
-@app.get("/api/articles", response_model=ArticlePage, tags=["articles"])
+@app.get(
+    "/api/articles",
+    response_model=ArticlePage,
+    tags=["articles"],
+    responses=AUTH_REQUIRED,
+)
 def list_articles(
     q: str = "",
     tag: str = "",
@@ -113,7 +141,13 @@ def list_articles(
     return ArticlePage(items=items, total=total, limit=effective_limit, offset=offset)
 
 
-@app.post("/api/articles", response_model=ArticleOut, tags=["articles"])
+@app.post(
+    "/api/articles",
+    response_model=ArticleOut,
+    tags=["articles"],
+    response_description="Статья с этим client_id уже сохранена у владельца.",
+    responses={**ARTICLE_ACCESS, 201: {"model": ArticleOut, "description": "Статья создана."}},
+)
 def create_article(
     payload: ArticleIn,
     response: Response,
@@ -130,7 +164,12 @@ def create_article(
     return ArticleOut(**article)
 
 
-@app.get("/api/articles/{article_id}", response_model=ArticleOut, tags=["articles"])
+@app.get(
+    "/api/articles/{article_id}",
+    response_model=ArticleOut,
+    tags=["articles"],
+    responses=ARTICLE_ACCESS,
+)
 def get_article(
     article_id: int,
     user: User = Depends(get_current_user),
@@ -142,7 +181,12 @@ def get_article(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@app.patch("/api/articles/{article_id}", response_model=ArticleOut, tags=["articles"])
+@app.patch(
+    "/api/articles/{article_id}",
+    response_model=ArticleOut,
+    tags=["articles"],
+    responses=ARTICLE_ACCESS,
+)
 def patch_article(
     article_id: int,
     payload: ArticlePatch,
@@ -157,7 +201,12 @@ def patch_article(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
-@app.delete("/api/articles/{article_id}", status_code=status.HTTP_200_OK, tags=["articles"])
+@app.delete(
+    "/api/articles/{article_id}",
+    status_code=status.HTTP_200_OK,
+    tags=["articles"],
+    responses=ARTICLE_ACCESS,
+)
 def delete_article(
     article_id: int,
     user: User = Depends(get_current_user),
@@ -174,6 +223,8 @@ def delete_article(
     "/api/articles/{article_id}/highlights",
     response_model=HighlightOut,
     tags=["highlights"],
+    response_description="В статье уже есть выделение с этим client_id.",
+    responses={**ARTICLE_ACCESS, 201: {"model": HighlightOut, "description": "Выделение создано."}},
 )
 def add_highlight(
     article_id: int,

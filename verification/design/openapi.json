@@ -55,6 +55,9 @@
               }
             }
           },
+          "409": {
+            "description": "Адрес уже зарегистрирован."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -96,6 +99,9 @@
               }
             }
           },
+          "401": {
+            "description": "Неверная почта или пароль."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -126,6 +132,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Требуется действующий токен владельца."
           }
         },
         "security": [
@@ -221,6 +230,9 @@
               }
             }
           },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -256,7 +268,23 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Статья с этим client_id уже сохранена у владельца.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
+          "404": {
+            "description": "Статья отсутствует или принадлежит другому пользователю."
+          },
+          "201": {
+            "description": "Статья создана.",
             "content": {
               "application/json": {
                 "schema": {
@@ -311,6 +339,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
+          "404": {
+            "description": "Статья отсутствует или принадлежит другому пользователю."
           },
           "422": {
             "description": "Validation Error",
@@ -367,6 +401,12 @@
               }
             }
           },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
+          "404": {
+            "description": "Статья отсутствует или принадлежит другому пользователю."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -413,6 +453,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
+          "404": {
+            "description": "Статья отсутствует или принадлежит другому пользователю."
           },
           "422": {
             "description": "Validation Error",
@@ -462,7 +508,23 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "В статье уже есть выделение с этим client_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется действующий токен владельца."
+          },
+          "404": {
+            "description": "Статья отсутствует или принадлежит другому пользователю."
+          },
+          "201": {
+            "description": "Выделение создано.",
             "content": {
               "application/json": {
                 "schema": {

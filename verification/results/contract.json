@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-15T18:56:01.464130+03:00",
+  "api": "FastAPI",
+  "db": "SQLite",
+  "client": "TestClient",
+  "requests": 30,
+  "observations": [
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "expected": 409,
+      "actual": 409
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles",
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles",
+      "expected": 201,
+      "actual": 201,
+      "id": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles",
+      "expected": 200,
+      "actual": 200,
+      "id": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles/1",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles/1",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/articles/1",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/articles/1",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles/1/highlights",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles/1/highlights",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/articles/1",
+      "expected": 401,
+      "actual": 401
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/articles/1",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles/1",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/articles/1",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles/1/highlights",
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles/1/highlights",
+      "expected": 201,
+      "actual": 201,
+      "id": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/articles/1/highlights",
+      "expected": 200,
+      "actual": 200,
+      "id": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles/1",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/articles/1",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/articles/1",
+      "expected": 404,
+      "actual": 404
+    }
+  ]
+}
